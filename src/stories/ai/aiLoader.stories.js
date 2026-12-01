@@ -2,7 +2,7 @@ import { html } from 'lit';
 import '../../components/reusable/loaders/aiLoader';
 
 export default {
-  title: 'AI/Components/AI Loaders',
+  title: 'AI Components/Loaders',
 };
 
 export const Default = {

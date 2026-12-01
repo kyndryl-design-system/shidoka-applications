@@ -4,7 +4,7 @@ import { action } from 'storybook/actions';
 import '../../components/reusable/button';
 
 export default {
-  title: 'AI/Patterns/AI Answers',
+  title: 'AI Patterns/AI Answers',
 };
 
 export const Default = {

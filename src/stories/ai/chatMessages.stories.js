@@ -4,7 +4,7 @@ import { Default as infoCard } from './infoCard.stories.js';
 import { Default as Answers } from './aiAnswers.stories.js';
 
 export default {
-  title: 'AI/Patterns/Chat',
+  title: 'AI Patterns/Chat',
 };
 
 export const ChatMessages = {

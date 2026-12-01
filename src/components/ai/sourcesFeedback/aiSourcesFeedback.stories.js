@@ -11,7 +11,7 @@ import '../../reusable/textArea/textArea';
 import '../../reusable/link/link';
 
 export default {
-  title: 'AI / Components / AI Sources Feedback',
+  title: 'AI Components / AI Sources Feedback',
   component: 'kyn-ai-sources-feedback',
 };
 

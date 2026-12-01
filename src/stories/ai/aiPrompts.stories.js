@@ -4,7 +4,7 @@ import { action } from 'storybook/actions';
 import '../../components/reusable/card';
 
 export default {
-  title: 'AI/Patterns/AI Prompts',
+  title: 'AI Patterns/AI Prompts',
 };
 
 export const Default = {

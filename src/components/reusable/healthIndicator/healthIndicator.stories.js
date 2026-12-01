@@ -6,7 +6,6 @@ import { HEALTH_INDICATOR_STATUS } from './defs';
 export default {
   title: 'Components/Indicators & Labels/Health Indicator',
   component: 'kyn-health-indicator',
-  tags: ['new'],
   argTypes: {
     status: {
       options: createOptionsArray(HEALTH_INDICATOR_STATUS),
