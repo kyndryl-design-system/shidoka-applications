@@ -2106,7 +2106,6 @@ export const BulkSelection: Story = {
 };
 
 export const Empty: Story = {
-  tags: ['new'],
   render: () => {
     return html`
       <kyn-table-toolbar
