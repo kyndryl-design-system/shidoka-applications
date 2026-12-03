@@ -4,7 +4,7 @@ import '../../reusable/floatingContainer';
 import './aiLaunchButton';
 
 export default {
-  title: 'AI/Components/AI Launch Button',
+  title: 'AI Components/AI Launch Button',
   component: 'kyn-ai-launch-btn',
   argTypes: {
     disabled: {

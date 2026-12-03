@@ -11,7 +11,7 @@ import policeIcon from '@kyndryl-design-system/shidoka-icons/svg/monochrome/24/p
 import deleteIcon from '@kyndryl-design-system/shidoka-icons/svg/monochrome/24/delete.svg';
 
 export default {
-  title: 'AI/Patterns/Info',
+  title: 'AI Patterns/Info',
   parameters: {
     docs: {
       description: {

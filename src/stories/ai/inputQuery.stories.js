@@ -16,7 +16,7 @@ import '../../components/reusable/dropdown';
 import '../../components/reusable/tag';
 
 export default {
-  title: 'AI/Patterns/Input Query',
+  title: 'AI Patterns/Input Query',
 };
 
 export const Default = {

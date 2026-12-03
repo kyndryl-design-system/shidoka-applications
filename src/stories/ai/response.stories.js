@@ -8,7 +8,7 @@ import { AISourcesFeedback } from '../../components/ai/sourcesFeedback/aiSources
 import '../../components/reusable/loaders/skeleton';
 
 export default {
-  title: 'AI/Patterns/Response',
+  title: 'AI Patterns/Response',
 };
 
 export const User = {

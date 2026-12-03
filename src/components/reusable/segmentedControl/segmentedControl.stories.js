@@ -10,6 +10,7 @@ import moonIcon from '@kyndryl-design-system/shidoka-icons/svg/monochrome/16/moo
 export default {
   title: 'Components/Buttons & Actions/Segmented Control',
   component: 'kyn-segmented-control',
+  tags: ['new'],
   subcomponents: {
     'kyn-segmented-control-item': 'kyn-segmented-control-item',
   },

@@ -160,7 +160,6 @@ export const ExtraSmall = {
     size: STATE_SIZES.EXTRA_SMALL,
     type: STATE_TYPES.ERROR,
   },
-  tags: ['new'],
   argTypes: {
     type: { options: nonSleepTypes, control: { type: 'select' } },
   },

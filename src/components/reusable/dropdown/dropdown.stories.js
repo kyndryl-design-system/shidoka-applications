@@ -427,7 +427,6 @@ export const MultiSelectTagLimit = {
       '20',
     ],
   },
-  tags: ['new'],
   parameters: {
     a11y: {
       config: {
