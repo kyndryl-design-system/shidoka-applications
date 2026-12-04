@@ -8,13 +8,34 @@
 
 .option {
   cursor: pointer;
-  padding: 16px;
-  height: 48px;
+  padding: 0 16px;
+  height: 2.5rem; // md (default)
   transition: background-color 150ms ease-out;
   display: flex;
   gap: 8px;
   align-items: center;
   background: var(--kd-color-background-menu-state-default);
+
+  &.size--xs {
+    height: 1.5rem;
+    padding: 0 8px;
+    gap: 4px;
+
+    span.check-icon,
+    slot[name='icon']::slotted(span) {
+      padding: 0 4px 0 0;
+    }
+  }
+
+  &.size--sm {
+    height: 2rem;
+    padding: 0 12px;
+    gap: 6px;
+  }
+
+  &.size--lg {
+    height: 3rem;
+  }
 
   &.ai-connected {
     background: var(--kd-color-background-menu-state-ai-default);
@@ -39,12 +60,12 @@
   span.check-icon {
     display: flex;
     margin-left: auto;
-    padding: 8px 8px 8px 0;
+    padding: 0 8px 0 0;
   }
 
   slot[name='icon']::slotted(span) {
     display: flex;
-    padding: 8px 8px 8px 0;
+    padding: 0 8px 0 0;
   }
 }
 
