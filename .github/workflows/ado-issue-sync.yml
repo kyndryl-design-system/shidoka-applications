@@ -6,6 +6,10 @@ on:
       [opened, edited, deleted, closed, reopened, labeled, unlabeled, assigned]
   issue_comment:
     types: [created, edited, deleted]
+  # ADO-side edits (a developer moving an item to a release iteration) cannot trigger GitHub events.
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
 
 concurrency:
   # 'opened' gets its own group: with one shared group, GitHub cancels all but the newest pending
@@ -17,8 +21,26 @@ permissions:
   contents: read
 
 jobs:
+  reconcile-parents:
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sync helpers
+        uses: actions/checkout@v4
+
+      - name: Parent items under their release story
+        env:
+          ADO_TOKEN: ${{ secrets.ADO_TOKEN }}
+          ADO_ORG: Kyndryl
+          ADO_PROJECT: Shidoka - Bridge Design System
+          REPO_NAME: ${{ github.event.repository.name }}
+          ITERATION_PATH: 'Shidoka - Bridge Design System\GitHub Issues'
+        run: |
+          chmod +x .github/scripts/ado-issue-sync.sh
+          .github/scripts/ado-issue-sync.sh reconcile-parents
+
   alert:
-    if: ${{ !github.event.issue.pull_request }}
+    if: ${{ (github.event_name == 'issues' || github.event_name == 'issue_comment') && !github.event.issue.pull_request }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout sync helpers

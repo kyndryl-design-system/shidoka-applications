@@ -2,7 +2,7 @@
 # Remediates GitHub issue → Azure DevOps work item sync gaps the upstream
 # action does not cover reliably (create classification paths + close/reopen).
 #
-# Usage: remediate
+# Usage: remediate | reconcile-parents
 #
 # Env:
 #   ADO_TOKEN, ADO_ORG, ADO_PROJECT
@@ -10,12 +10,15 @@
 #   ISSUE_CLOSER (closed), ASSIGNEE_LOGIN + ASSIGNEE_MAP (assigned)
 #   AREA_PATH, ITERATION_PATH  (applied only on opened — later edits leave Iteration alone
 #                               so a developer can move it to the release path)
+#   reconcile-parents: REPO_NAME, ITERATION_PATH (landing path), PARENT_TITLE_PREFIX (optional)
 #   WORK_ITEM_ID               (optional; looked up by title/tags when empty)
 set -euo pipefail
 
 ORG="${ADO_ORG:-Kyndryl}"
 PROJECT="${ADO_PROJECT:-Shidoka - Bridge Design System}"
 API_VERSION="${ADO_API_VERSION:-7.1}"
+# Title prefix of the release story; the work item's iteration leaf is appended.
+PARENT_TITLE_PREFIX="${PARENT_TITLE_PREFIX:-UI: Fixes for }"
 
 require_token() {
   if [[ -z "${ADO_TOKEN:-}" ]]; then
@@ -161,6 +164,89 @@ PY
   fi
 }
 
+# Parents synced work items under the release story matching their Iteration. A developer moving
+# an item from the landing iteration to a release iteration ("...\R 2.20 Wasabi") is an ADO-side
+# edit GitHub cannot report, so this runs on a schedule. The story is the one titled
+# "<PARENT_TITLE_PREFIX><iteration leaf>", e.g. "UI: Fixes for R 2.20 Wasabi". Items that already
+# have a parent are left alone. Best-effort per item; never fails the job over one item.
+reconcile_parents() {
+  require_token
+  local repo_name="${REPO_NAME:?}" landing="${ITERATION_PATH:?}" pairs line wid parent patch
+  pairs="$(python3 - "$ORG" "$PROJECT" "$API_VERSION" "$repo_name" "$landing" "$PARENT_TITLE_PREFIX" <<'PY'
+import base64, json, os, re, sys, urllib.parse, urllib.request
+
+org, project, api, repo, landing, prefix = sys.argv[1:7]
+base = f"https://dev.azure.com/{org}/{urllib.parse.quote(project, safe='')}/_apis"
+auth = "Basic " + base64.b64encode((":" + os.environ["ADO_TOKEN"]).encode()).decode()
+
+
+def call(url, body=None):
+    req = urllib.request.Request(url, data=json.dumps(body).encode() if body else None,
+                                 headers={"Authorization": auth, "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)
+
+
+def wiql(query):
+    return [w["id"] for w in call(f"{base}/wit/wiql?$top=200&api-version={api}", {"query": query}).get("workItems") or []]
+
+
+def esc(v):
+    return v.replace("'", "''")
+
+
+def fetch(ids, fields="", expand=""):
+    out = []
+    for i in range(0, len(ids), 100):
+        chunk = ",".join(map(str, ids[i:i + 100]))
+        extra = (f"&fields={fields}" if fields else "") + (f"&$expand={expand}" if expand else "")
+        out += call(f"{base}/wit/workitems?ids={chunk}{extra}&api-version={api}").get("value") or []
+    return out
+
+
+issues = wiql("SELECT [System.Id] FROM workitems WHERE [System.TeamProject] = @project AND "
+              "[System.Tags] CONTAINS 'GitHub Issue' AND "
+              f"[System.Tags] CONTAINS '{esc(repo)}' AND [System.State] <> 'Closed' AND "
+              f"[System.State] <> 'Removed' AND [System.IterationPath] <> '{esc(landing)}'")
+todo = {}
+for w in fetch(issues, expand="relations"):
+    if any(r.get("rel") == "System.LinkTypes.Hierarchy-Reverse" for r in w.get("relations") or []):
+        continue
+    leaf = w["fields"].get("System.IterationPath", "").split("\\")[-1]
+    if re.match(r"R \d", leaf):
+        todo[w["id"]] = leaf
+if not todo:
+    sys.exit(0)
+
+story_ids = wiql("SELECT [System.Id] FROM workitems WHERE [System.TeamProject] = @project AND "
+                 "[System.Title] CONTAINS 'Fixes for' AND [System.State] <> 'Removed'")
+stories = {r["fields"].get("System.Title", ""): r["id"] for r in fetch(story_ids, fields="System.Title")}
+for wid, leaf in todo.items():
+    parent = stories.get(prefix + leaf)
+    if parent:
+        print(wid, parent)
+    else:
+        print(f"::warning::No story titled '{prefix}{leaf}' for work item {wid}; parent not linked.", file=sys.stderr)
+PY
+)" || { echo "::warning::Parent reconciliation failed to query ADO."; return 0; }
+  [[ -n "$pairs" ]] || { echo "No work items need a parent link."; return 0; }
+  while read -r wid parent; do
+    patch="$(python3 - "$ORG" "$parent" <<'PY'
+import json, sys
+org, parent = sys.argv[1:3]
+print(json.dumps([{"op": "add", "path": "/relations/-", "value": {
+    "rel": "System.LinkTypes.Hierarchy-Reverse",
+    "url": f"https://dev.azure.com/{org}/_apis/wit/workItems/{parent}"}}]))
+PY
+)"
+    if patch_with_fallback "$wid" "$patch"; then
+      echo "Linked work item ${wid} under story ${parent}."
+    else
+      echo "::warning::Could not link work item ${wid} under story ${parent}."
+    fi
+  done <<<"$pairs"
+}
+
 remediate() {
   require_token
   local issue_number="${ISSUE_NUMBER:?}"
@@ -286,8 +372,9 @@ main() {
   local cmd="${1:-}"
   case "$cmd" in
     remediate) remediate ;;
+    reconcile-parents) reconcile_parents ;;
     *)
-      echo "Usage: $0 remediate" >&2
+      echo "Usage: $0 remediate|reconcile-parents" >&2
       exit 2
       ;;
   esac
