@@ -174,7 +174,7 @@ reconcile_parents() {
   require_token
   local repo_name="${REPO_NAME:?}" landing="${ITERATION_PATH:?}" pairs line wid parent patch
   pairs="$(python3 - "$ORG" "$PROJECT" "$API_VERSION" "$repo_name" "$landing" "$PARENT_TITLE_PREFIX" <<'PY'
-import base64, json, os, re, sys, urllib.parse, urllib.request
+import base64, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 
 org, project, api, repo, landing, prefix = sys.argv[1:7]
 base = f"https://dev.azure.com/{org}/{urllib.parse.quote(project, safe='')}/_apis"
@@ -184,8 +184,11 @@ auth = "Basic " + base64.b64encode((":" + os.environ["ADO_TOKEN"]).encode()).dec
 def call(url, body=None):
     req = urllib.request.Request(url, data=json.dumps(body).encode() if body else None,
                                  headers={"Authorization": auth, "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        sys.exit(f"ADO HTTP {e.code} for {url.split('?')[0]}: {e.read().decode()[:500]}")
 
 
 def wiql(query):
@@ -207,10 +210,13 @@ def fetch(ids, fields="", expand=""):
 
 issues = wiql("SELECT [System.Id] FROM workitems WHERE [System.TeamProject] = @project AND "
               "[System.Tags] CONTAINS 'GitHub Issue' AND "
-              f"[System.Tags] CONTAINS '{esc(repo)}' AND [System.State] <> 'Closed' AND "
-              f"[System.State] <> 'Removed' AND [System.IterationPath] <> '{esc(landing)}'")
+              f"[System.Tags] CONTAINS '{esc(repo)}' AND [System.State] <> 'Closed'")
 cands = {}
 for w in fetch(issues, expand="relations"):
+    # Removed state and landing path are checked here, not in WIQL: WIQL returns 400 when a state
+    # value or iteration node does not exist in the project.
+    if w["fields"].get("System.State") in ("Closed", "Removed") or w["fields"].get("System.IterationPath") == landing:
+        continue
     leaf = w["fields"].get("System.IterationPath", "").split("\\")[-1]
     if not re.match(r"R \d", leaf):
         continue
@@ -222,7 +228,7 @@ if not cands:
     sys.exit(0)
 
 story_ids = wiql("SELECT [System.Id] FROM workitems WHERE [System.TeamProject] = @project AND "
-                 "[System.Title] CONTAINS 'Fixes for' AND [System.State] <> 'Removed'")
+                 "[System.Title] CONTAINS 'Fixes for'")
 stories = {r["fields"].get("System.Title", ""): r["id"] for r in fetch(story_ids, fields="System.Title")}
 titles = {i: t for t, i in stories.items()}
 old_ids = sorted({c[2] for c in cands.values() if c[2] and c[2] not in titles})
