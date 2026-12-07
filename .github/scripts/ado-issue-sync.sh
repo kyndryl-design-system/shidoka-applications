@@ -168,7 +168,8 @@ PY
 # an item from the landing iteration to a release iteration ("...\R 2.20 Wasabi") is an ADO-side
 # edit GitHub cannot report, so this runs on a schedule. The story is the one titled
 # "<PARENT_TITLE_PREFIX><iteration leaf>", e.g. "UI: Fixes for R 2.20 Wasabi". Items that already
-# have a parent are left alone. Best-effort per item; never fails the job over one item.
+# have a parent are left alone unless that parent is another "UI: Fixes for R..." story (a move
+# between releases), which is replaced. Best-effort per item; never fails the job over one item.
 reconcile_parents() {
   require_token
   local repo_name="${REPO_NAME:?}" landing="${ITERATION_PATH:?}" pairs line wid parent patch
@@ -208,39 +209,53 @@ issues = wiql("SELECT [System.Id] FROM workitems WHERE [System.TeamProject] = @p
               "[System.Tags] CONTAINS 'GitHub Issue' AND "
               f"[System.Tags] CONTAINS '{esc(repo)}' AND [System.State] <> 'Closed' AND "
               f"[System.State] <> 'Removed' AND [System.IterationPath] <> '{esc(landing)}'")
-todo = {}
+cands = {}
 for w in fetch(issues, expand="relations"):
-    if any(r.get("rel") == "System.LinkTypes.Hierarchy-Reverse" for r in w.get("relations") or []):
-        continue
     leaf = w["fields"].get("System.IterationPath", "").split("\\")[-1]
-    if re.match(r"R \d", leaf):
-        todo[w["id"]] = leaf
-if not todo:
+    if not re.match(r"R \d", leaf):
+        continue
+    rels = w.get("relations") or []
+    parent_idx = next((i for i, r in enumerate(rels) if r.get("rel") == "System.LinkTypes.Hierarchy-Reverse"), None)
+    old_parent = int(rels[parent_idx]["url"].rsplit("/", 1)[-1]) if parent_idx is not None else None
+    cands[w["id"]] = (leaf, parent_idx, old_parent)
+if not cands:
     sys.exit(0)
 
 story_ids = wiql("SELECT [System.Id] FROM workitems WHERE [System.TeamProject] = @project AND "
                  "[System.Title] CONTAINS 'Fixes for' AND [System.State] <> 'Removed'")
 stories = {r["fields"].get("System.Title", ""): r["id"] for r in fetch(story_ids, fields="System.Title")}
-for wid, leaf in todo.items():
-    parent = stories.get(prefix + leaf)
-    if parent:
-        print(wid, parent)
+titles = {i: t for t, i in stories.items()}
+old_ids = sorted({c[2] for c in cands.values() if c[2] and c[2] not in titles})
+titles.update({r["id"]: r["fields"].get("System.Title", "") for r in fetch(old_ids, fields="System.Title")})
+
+for wid, (leaf, parent_idx, old_parent) in cands.items():
+    target = stories.get(prefix + leaf)
+    if parent_idx is not None:
+        # Only replace a parent this sync could have made; any other parent was a deliberate choice.
+        if not titles.get(old_parent, "").startswith(prefix) or old_parent == target:
+            continue
+    if target:
+        print(wid, target, "" if parent_idx is None else parent_idx)
     else:
         print(f"::warning::No story titled '{prefix}{leaf}' for work item {wid}; parent not linked.", file=sys.stderr)
 PY
 )" || { echo "::warning::Parent reconciliation failed to query ADO."; return 0; }
   [[ -n "$pairs" ]] || { echo "No work items need a parent link."; return 0; }
-  while read -r wid parent; do
-    patch="$(python3 - "$ORG" "$parent" <<'PY'
+  while read -r wid parent idx; do
+    patch="$(python3 - "$ORG" "$parent" "${idx:-}" <<'PY'
 import json, sys
-org, parent = sys.argv[1:3]
-print(json.dumps([{"op": "add", "path": "/relations/-", "value": {
+org, parent, idx = sys.argv[1:4]
+ops = []
+if idx:
+    ops.append({"op": "remove", "path": f"/relations/{idx}"})
+ops.append({"op": "add", "path": "/relations/-", "value": {
     "rel": "System.LinkTypes.Hierarchy-Reverse",
-    "url": f"https://dev.azure.com/{org}/_apis/wit/workItems/{parent}"}}]))
+    "url": f"https://dev.azure.com/{org}/_apis/wit/workItems/{parent}"}})
+print(json.dumps(ops))
 PY
 )"
     if patch_with_fallback "$wid" "$patch"; then
-      echo "Linked work item ${wid} under story ${parent}."
+      echo "Linked work item ${wid} under story ${parent}${idx:+ (replaced previous release story)}."
     else
       echo "::warning::Could not link work item ${wid} under story ${parent}."
     fi
