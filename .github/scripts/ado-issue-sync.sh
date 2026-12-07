@@ -158,17 +158,23 @@ remediate() {
       # developers move Iteration to the monthly release path after triage.
       echo "  area: ${area_path}"
       echo "  iteration: ${iteration_path}"
-      patch="$(python3 - "$area_path" "$iteration_path" <<'PY'
+      patch="$(python3 - "$area_path" <<'PY'
 import json, sys
-area, iteration = sys.argv[1], sys.argv[2]
-print(json.dumps([
-    {"op": "add", "path": "/fields/System.AreaPath", "value": area},
-    {"op": "add", "path": "/fields/System.IterationPath", "value": iteration},
-]))
+print(json.dumps([{"op": "add", "path": "/fields/System.AreaPath", "value": sys.argv[1]}]))
 PY
 )"
       patch_with_fallback "$work_item_id" "$patch"
-      echo "Set landing area/iteration paths."
+      # Iteration is best-effort: the node must exist under Project Settings > Iterations.
+      patch="$(python3 - "$iteration_path" <<'PY'
+import json, sys
+print(json.dumps([{"op": "add", "path": "/fields/System.IterationPath", "value": sys.argv[1]}]))
+PY
+)"
+      if patch_with_fallback "$work_item_id" "$patch"; then
+        echo "Set landing area/iteration paths."
+      else
+        echo "::warning::Could not set IterationPath '${iteration_path}'. Create that node under Iterations in ADO project settings."
+      fi
       ;;
     closed)
       # Process requires Resolution (and other fields) on Closed.
