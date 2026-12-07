@@ -75,7 +75,7 @@ kyn-card.notification-ai::part(card-wrapper) {
 
 kyn-card.notification-default::part(card-wrapper) {
   background-color: var(--kd-color-status-neutral-light);
-  color: var(--kd-color-status-neutral-foreground);
+  color: var(--kd-color-text-level-dark);
 }
 
 kyn-card.notification-normal::part(card-wrapper) {
@@ -104,20 +104,6 @@ kyn-link::part(link) {
     }
 
     .notification-description {
-      color: var(--kd-color-text-level-dark);
-    }
-
-    .notification-inline.notification-default .notification-description,
-    .notification-toast.notification-default .notification-description {
-      color: var(--kd-color-text-level-dark);
-    }
-    .notification-inline.notification-default .notification-title,
-    .notification-toast.notification-default .notification-title {
-      color: var(--kd-color-text-level-dark);
-    }
-    .notification-inline.notification-default .timestamp-text,
-    .notification-toast.notification-default .notification-title,
-    .notification-toast.notification-default .timestamp-text {
       color: var(--kd-color-text-level-dark);
     }
   }
@@ -179,9 +165,13 @@ kyn-link::part(link) {
 
 .notification-inline.notification-default,
 .notification-toast.notification-default {
+  --kd-color-text-level-primary: var(--kd-color-text-level-dark);
+
   .notification-toast-close-btn {
+    color: var(--kd-color-text-level-dark);
+
     span {
-      color: var(--kd-color-icon-primary);
+      color: var(--kd-color-icon-dark);
     }
   }
 }
