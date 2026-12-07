@@ -67,7 +67,7 @@ jobs:
           REPO_NAME: ${{ github.event.repository.name }}
           ISSUE_ACTION: ${{ github.event.action }}
           ISSUE_CLOSER: ${{ github.event.sender.login }}
-          ASSIGNEE_LOGIN: ${{ github.event.assignee.login }}
+          ASSIGNEE_LOGIN: ${{ github.event.assignee.login || github.event.issue.assignees[0].login }}
           # JSON object mapping GitHub login to ADO email, e.g. {"octocat":"octo@kyndryl.com"}
           ASSIGNEE_MAP: ${{ vars.ADO_ASSIGNEE_MAP }}
           AREA_PATH: 'Shidoka - Bridge Design System\GitHub Issues'

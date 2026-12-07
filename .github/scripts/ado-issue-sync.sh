@@ -123,6 +123,38 @@ patch_with_fallback() {
   return 1
 }
 
+# Best-effort: never fails the job over an assignee. Needs ASSIGNEE_MAP (JSON login -> ADO
+# email/display name) because GitHub logins are not resolvable ADO identities.
+set_assignee() {
+  local work_item_id="$1" login="$2" ado_identity patch
+  [[ -n "$login" ]] || return 0
+  ado_identity="$(python3 - "$login" <<'PY'
+import json, os, sys
+try:
+    m = json.loads(os.environ.get("ASSIGNEE_MAP") or "{}")
+except ValueError:
+    m = {}
+m = {k.lower(): v for k, v in m.items()}
+print(m.get(sys.argv[1].lower(), ""))
+PY
+)"
+  if [[ -z "$ado_identity" ]]; then
+    echo "::warning::No ADO identity mapped for GitHub user '${login}'; Assignee not synced. Add it to the ADO_ASSIGNEE_MAP repository variable."
+    return 1
+  fi
+  patch="$(python3 - "$ado_identity" <<'PY'
+import json, sys
+print(json.dumps([{"op": "add", "path": "/fields/System.AssignedTo", "value": sys.argv[1]}]))
+PY
+)"
+  if patch_with_fallback "$work_item_id" "$patch"; then
+    echo "Work item ${work_item_id} assigned to ${ado_identity}."
+  else
+    echo "::warning::Could not set Assignee '${ado_identity}' on work item ${work_item_id}."
+    return 1
+  fi
+}
+
 remediate() {
   require_token
   local issue_number="${ISSUE_NUMBER:?}"
@@ -158,31 +190,7 @@ remediate() {
     assigned)
       # Best-effort: never fail the job over an assignee. Needs ASSIGNEE_MAP (JSON login -> ADO
       # email/display name) because GitHub logins are not resolvable ADO identities.
-      local login="${ASSIGNEE_LOGIN:-}" ado_identity
-      ado_identity="$(python3 - "$login" <<'PY'
-import json, os, sys
-try:
-    m = json.loads(os.environ.get("ASSIGNEE_MAP") or "{}")
-except ValueError:
-    m = {}
-m = {k.lower(): v for k, v in m.items()}
-print(m.get(sys.argv[1].lower(), ""))
-PY
-)"
-      if [[ -z "$ado_identity" ]]; then
-        echo "::warning::No ADO identity mapped for GitHub user '${login}'; Assignee not synced. Add it to the ADO_ASSIGNEE_MAP repository variable."
-        return 0
-      fi
-      patch="$(python3 - "$ado_identity" <<'PY'
-import json, sys
-print(json.dumps([{"op": "add", "path": "/fields/System.AssignedTo", "value": sys.argv[1]}]))
-PY
-)"
-      if patch_with_fallback "$work_item_id" "$patch"; then
-        echo "Work item ${work_item_id} assigned to ${ado_identity}."
-      else
-        echo "::warning::Could not set Assignee '${ado_identity}' on work item ${work_item_id}."
-      fi
+      set_assignee "$work_item_id" "${ASSIGNEE_LOGIN:-}" || true
       return 0
       ;;
     opened)
@@ -247,6 +255,10 @@ PY
         fi
         echo "Work item ${work_item_id} set to Closed (state only)."
       fi
+      # Closing can reset Assigned To under process rules, so re-apply it: the issue's current
+      # assignee if mapped, otherwise the person who closed it.
+      set_assignee "$work_item_id" "${ASSIGNEE_LOGIN:-$closer}" ||
+        { [[ "${ASSIGNEE_LOGIN:-$closer}" == "$closer" ]] || set_assignee "$work_item_id" "$closer" || true; }
       ;;
     reopened)
       echo "Reopening work item ${work_item_id}..."
