@@ -7,6 +7,7 @@
 # Env:
 #   ADO_TOKEN, ADO_ORG, ADO_PROJECT
 #   ISSUE_NUMBER, REPO_NAME, ISSUE_ACTION
+#   ISSUE_CLOSER (closed), ASSIGNEE_LOGIN + ASSIGNEE_MAP (assigned)
 #   AREA_PATH, ITERATION_PATH  (applied only on opened — later edits leave Iteration alone
 #                               so a developer can move it to the release path)
 #   WORK_ITEM_ID               (optional; looked up by title/tags when empty)
@@ -130,9 +131,10 @@ remediate() {
   local area_path="${AREA_PATH:?}"
   local iteration_path="${ITERATION_PATH:?}"
   local work_item_id="${WORK_ITEM_ID:-}"
+  local closer="${ISSUE_CLOSER:-unknown}"
 
   case "$action" in
-    opened|closed|reopened) ;;
+    opened|closed|reopened|assigned) ;;
     *)
       echo "No remediation for action '${action}'."
       return 0
@@ -153,6 +155,36 @@ remediate() {
 
   local patch
   case "$action" in
+    assigned)
+      # Best-effort: never fail the job over an assignee. Needs ASSIGNEE_MAP (JSON login -> ADO
+      # email/display name) because GitHub logins are not resolvable ADO identities.
+      local login="${ASSIGNEE_LOGIN:-}" ado_identity
+      ado_identity="$(python3 - "$login" <<'PY'
+import json, os, sys
+try:
+    m = json.loads(os.environ.get("ASSIGNEE_MAP") or "{}")
+except ValueError:
+    m = {}
+m = {k.lower(): v for k, v in m.items()}
+print(m.get(sys.argv[1].lower(), ""))
+PY
+)"
+      if [[ -z "$ado_identity" ]]; then
+        echo "::warning::No ADO identity mapped for GitHub user '${login}'; Assignee not synced. Add it to the ADO_ASSIGNEE_MAP repository variable."
+        return 0
+      fi
+      patch="$(python3 - "$ado_identity" <<'PY'
+import json, sys
+print(json.dumps([{"op": "add", "path": "/fields/System.AssignedTo", "value": sys.argv[1]}]))
+PY
+)"
+      if patch_with_fallback "$work_item_id" "$patch"; then
+        echo "Work item ${work_item_id} assigned to ${ado_identity}."
+      else
+        echo "::warning::Could not set Assignee '${ado_identity}' on work item ${work_item_id}."
+      fi
+      return 0
+      ;;
     opened)
       # Only on create: land under GitHub Issues. Do not re-apply on later events —
       # developers move Iteration to the monthly release path after triage.
@@ -182,15 +214,16 @@ PY
       # 1) State + Resolution with bypass, then without.
       # 2) State-only with bypass, then without (if Resolution refname is wrong).
       echo "Closing work item ${work_item_id}..."
-      patch="$(python3 <<'PY'
-import json
+      patch="$(python3 - "$closer" <<'PY'
+import json, sys
+note = "Closed via GitHub issue sync by " + sys.argv[1] + "."
 print(json.dumps([
     {"op": "add", "path": "/fields/System.State", "value": "Closed"},
     {"op": "add", "path": "/fields/Microsoft.VSTS.Common.Resolution", "value": "Fixed"},
-    {"op": "add", "path": "/fields/Custom.ResolvedComments", "value": "Closed via GitHub issue sync."},
+    {"op": "add", "path": "/fields/Custom.ResolvedComments", "value": note},
     {"op": "add", "path": "/fields/Custom.CauseCode", "value": "Component issue"},
     {"op": "add", "path": "/fields/Custom.CloseCode", "value": "Solved (Permanently)"},
-    {"op": "add", "path": "/fields/System.History", "value": "Closed via GitHub issue sync."},
+    {"op": "add", "path": "/fields/System.History", "value": note},
 ]))
 PY
 )"
@@ -198,7 +231,14 @@ PY
         echo "Work item ${work_item_id} set to Closed."
       else
         echo "Close with Resolution failed; retrying State-only..." >&2
-        patch='[{"op":"add","path":"/fields/System.State","value":"Closed"},{"op":"add","path":"/fields/System.History","value":"Closed via GitHub issue sync."}]'
+        patch="$(python3 - "$closer" <<'PY'
+import json, sys
+print(json.dumps([
+    {"op": "add", "path": "/fields/System.State", "value": "Closed"},
+    {"op": "add", "path": "/fields/System.History", "value": "Closed via GitHub issue sync by " + sys.argv[1] + "."},
+]))
+PY
+)"
         if ! patch_with_fallback "$work_item_id" "$patch"; then
           echo "Failed to close work item ${work_item_id}." >&2
           echo "If logs show TF401322, grant FID_shidoka-bot 'Bypass rules on work item updates'." >&2
