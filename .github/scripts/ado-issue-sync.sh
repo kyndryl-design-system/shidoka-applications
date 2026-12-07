@@ -177,7 +177,8 @@ PY
       fi
       ;;
     closed)
-      # Process requires Resolution (and other fields) on Closed.
+      # Process requires Resolution, Resolved Comments, Cause Code and Close Code on Closed
+      # (the bot cannot bypass rules).
       # 1) State + Resolution with bypass, then without.
       # 2) State-only with bypass, then without (if Resolution refname is wrong).
       echo "Closing work item ${work_item_id}..."
@@ -186,6 +187,9 @@ import json
 print(json.dumps([
     {"op": "add", "path": "/fields/System.State", "value": "Closed"},
     {"op": "add", "path": "/fields/Microsoft.VSTS.Common.Resolution", "value": "Fixed"},
+    {"op": "add", "path": "/fields/Custom.ResolvedComments", "value": "Closed via GitHub issue sync."},
+    {"op": "add", "path": "/fields/Custom.CauseCode", "value": "Component issue"},
+    {"op": "add", "path": "/fields/Custom.CloseCode", "value": "Solved (Permanently)"},
     {"op": "add", "path": "/fields/System.History", "value": "Closed via GitHub issue sync."},
 ]))
 PY
