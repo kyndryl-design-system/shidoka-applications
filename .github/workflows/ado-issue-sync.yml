@@ -8,7 +8,9 @@ on:
     types: [created, edited, deleted]
 
 concurrency:
-  group: issue-${{ github.event.issue.number }}
+  # 'opened' gets its own group: with one shared group, GitHub cancels all but the newest pending
+  # run, and the labeled/assigned events fired alongside 'opened' were cancelling it.
+  group: issue-${{ github.event.issue.number }}-${{ github.event.action == 'opened' && 'create' || 'update' }}
   cancel-in-progress: false
 
 permissions:
@@ -21,6 +23,17 @@ jobs:
     steps:
       - name: Checkout sync helpers
         uses: actions/checkout@v4
+
+      - name: Let creation finish before other events on a new issue
+        if: github.event.action != 'opened' && github.event_name == 'issues'
+        env:
+          CREATED_AT: ${{ github.event.issue.created_at }}
+        run: |
+          age=$(( $(date +%s) - $(date -d "$CREATED_AT" +%s) ))
+          if [ "$age" -lt 90 ]; then
+            echo "Issue is ${age}s old; waiting so the 'opened' run creates the work item first."
+            sleep 45
+          fi
 
       - name: Sync GitHub issue to ADO work item
         id: sync
@@ -38,9 +51,9 @@ jobs:
           ado_new_state: New
           ado_active_state: Active
           ado_close_state: Closed
-          # Process requires Resolution (and other fields) on Closed; bypass so close/reopen can sync.
-          # Bot identity needs "Bypass rules on work item updates" in ADO for this to take effect.
-          ado_bypassrules: 'true'
+          # The bot lacks "Bypass rules on work item updates" (TF401322 on create), so keep this false.
+          # Close/reopen are handled by the remediate step, which tries bypass then falls back.
+          ado_bypassrules: 'false'
           log_level: 200
 
       - name: Enforce create paths and close/reopen state
