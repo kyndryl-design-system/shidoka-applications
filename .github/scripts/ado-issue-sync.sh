@@ -123,23 +123,29 @@ patch_with_fallback() {
   return 1
 }
 
-# Best-effort: never fails the job over an assignee. Needs ASSIGNEE_MAP (JSON login -> ADO
-# email/display name) because GitHub logins are not resolvable ADO identities.
+# Best-effort: never fails the job over an assignee. GitHub logins are not ADO identities, so use
+# ASSIGNEE_MAP (JSON login -> ADO email/display name) as an override, else derive the email from
+# the EMU login convention: first-last-kyndryl -> first.last@kyndryl.com.
 set_assignee() {
   local work_item_id="$1" login="$2" ado_identity patch
   [[ -n "$login" ]] || return 0
   ado_identity="$(python3 - "$login" <<'PY'
-import json, os, sys
+import json, os, re, sys
+login = sys.argv[1].lower()
 try:
     m = json.loads(os.environ.get("ASSIGNEE_MAP") or "{}")
 except ValueError:
     m = {}
 m = {k.lower(): v for k, v in m.items()}
-print(m.get(sys.argv[1].lower(), ""))
+if login in m:
+    print(m[login])
+else:
+    g = re.fullmatch(r"([a-z0-9]+(?:-[a-z0-9]+)*)-kyndryl", login)
+    print(g.group(1).replace("-", ".") + "@kyndryl.com" if g else "")
 PY
 )"
   if [[ -z "$ado_identity" ]]; then
-    echo "::warning::No ADO identity mapped for GitHub user '${login}'; Assignee not synced. Add it to the ADO_ASSIGNEE_MAP repository variable."
+    echo "::warning::Cannot derive an ADO identity for GitHub user '${login}'; Assignee not synced. Add it to the ADO_ASSIGNEE_MAP repository variable."
     return 1
   fi
   patch="$(python3 - "$ado_identity" <<'PY'
