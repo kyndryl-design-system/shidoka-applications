@@ -12,6 +12,7 @@ const componentGuidelines = {
   'Buttons & Actions/Status Button': 'buttons-and-actions/status-buttons',
   'Data Display/Code View': 'data-display/code-view',
   'Data Display/Meta Data': 'data-display/metadata',
+  'Data Display/Data Table': 'data-display/data-tables',
   'Feedback & Status/Error Block': 'feedback-and-status/error-blocks',
   'Feedback & Status/Loaders': 'feedback-and-status/loaders',
   'Feedback & Status/Progress Bar': 'feedback-and-status/progress-bars',
@@ -54,6 +55,12 @@ const componentGuidelines = {
   'Overlays & Floating UI/Side Drawer': 'overlays-and-floating-ui/side-drawers',
   'Overlays & Floating UI/Tooltip': 'overlays-and-floating-ui/tooltips',
   'Search & Filtering/Query Builder': 'search-and-filtering/query-builder',
+  'Global Components/Footer': 'global-components/footers',
+  'Global Components/Header': 'global-components/headers',
+  'Global Components/Local Nav': 'global-components/local-navigation',
+  'Global Components/UI Shell': 'global-components/ui-shell',
+  'AI Components/AI Launch Button': 'ai-components/ai-launch-button',
+  'AI Components/AI Sources Feedback': 'ai-components/ai-sources-and-feedback',
 };
 
 export const UsageExample = () => {
@@ -79,7 +86,12 @@ export const UsageExample = () => {
     .slice(0, -1)
     .join('/');
   const GitHubUrl = `https://github.com/kyndryl-design-system/shidoka-applications/tree/main/${sourcePath}`;
-  const titleParts = storyTitle?.replace(/^Components\//, '').split('/') ?? [];
+  const titleParts =
+    storyTitle
+      ?.replace(/^Components\//, '')
+      .split('/')
+      .map((part) => part.trim())
+      .filter(Boolean) ?? [];
   const guidelinesPath = componentGuidelines[titleParts.slice(0, 2).join('/')];
   const GuidelinesUrl = guidelinesPath
     ? `https://kyndryl.gitbook.io/shidoka-design-system/components/${guidelinesPath}#guidelines`
