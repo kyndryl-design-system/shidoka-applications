@@ -58,7 +58,7 @@ jobs:
 
       - name: Enforce create paths and close/reopen state
         id: remediate
-        if: github.event.action == 'opened' || github.event.action == 'closed' || github.event.action == 'reopened'
+        if: github.event.action == 'opened' || github.event.action == 'closed' || github.event.action == 'reopened' || github.event.action == 'assigned'
         env:
           ADO_TOKEN: ${{ secrets.ADO_TOKEN }}
           ADO_ORG: Kyndryl
@@ -66,6 +66,10 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           REPO_NAME: ${{ github.event.repository.name }}
           ISSUE_ACTION: ${{ github.event.action }}
+          ISSUE_CLOSER: ${{ github.event.sender.login }}
+          ASSIGNEE_LOGIN: ${{ github.event.assignee.login || github.event.issue.assignees[0].login }}
+          # JSON object mapping GitHub login to ADO email, e.g. {"octocat":"octo@kyndryl.com"}
+          ASSIGNEE_MAP: ${{ vars.ADO_ASSIGNEE_MAP }}
           AREA_PATH: 'Shidoka - Bridge Design System\GitHub Issues'
           ITERATION_PATH: 'Shidoka - Bridge Design System\GitHub Issues'
           # Upstream action documents an id output but does not set it; remediate looks up by title/tags.

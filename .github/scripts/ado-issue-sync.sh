@@ -7,6 +7,7 @@
 # Env:
 #   ADO_TOKEN, ADO_ORG, ADO_PROJECT
 #   ISSUE_NUMBER, REPO_NAME, ISSUE_ACTION
+#   ISSUE_CLOSER (closed), ASSIGNEE_LOGIN + ASSIGNEE_MAP (assigned)
 #   AREA_PATH, ITERATION_PATH  (applied only on opened — later edits leave Iteration alone
 #                               so a developer can move it to the release path)
 #   WORK_ITEM_ID               (optional; looked up by title/tags when empty)
@@ -15,6 +16,7 @@ set -euo pipefail
 ORG="${ADO_ORG:-Kyndryl}"
 PROJECT="${ADO_PROJECT:-Shidoka - Bridge Design System}"
 API_VERSION="${ADO_API_VERSION:-7.1}"
+# Title prefix of the release story; the work item's iteration leaf is appended.
 
 require_token() {
   if [[ -z "${ADO_TOKEN:-}" ]]; then
@@ -122,6 +124,44 @@ patch_with_fallback() {
   return 1
 }
 
+# Best-effort: never fails the job over an assignee. GitHub logins are not ADO identities, so use
+# ASSIGNEE_MAP (JSON login -> ADO email/display name) as an override, else derive the email from
+# the EMU login convention: first-last-kyndryl -> first.last@kyndryl.com.
+set_assignee() {
+  local work_item_id="$1" login="$2" ado_identity patch
+  [[ -n "$login" ]] || return 0
+  ado_identity="$(python3 - "$login" <<'PY'
+import json, os, re, sys
+login = sys.argv[1].lower()
+try:
+    m = json.loads(os.environ.get("ASSIGNEE_MAP") or "{}")
+except ValueError:
+    m = {}
+m = {k.lower(): v for k, v in m.items()}
+if login in m:
+    print(m[login])
+else:
+    g = re.fullmatch(r"([a-z0-9]+(?:-[a-z0-9]+)*)-kyndryl", login)
+    print(g.group(1).replace("-", ".") + "@kyndryl.com" if g else "")
+PY
+)"
+  if [[ -z "$ado_identity" ]]; then
+    echo "::warning::Cannot derive an ADO identity for GitHub user '${login}'; Assignee not synced. Add it to the ADO_ASSIGNEE_MAP repository variable."
+    return 1
+  fi
+  patch="$(python3 - "$ado_identity" <<'PY'
+import json, sys
+print(json.dumps([{"op": "add", "path": "/fields/System.AssignedTo", "value": sys.argv[1]}]))
+PY
+)"
+  if patch_with_fallback "$work_item_id" "$patch"; then
+    echo "Work item ${work_item_id} assigned to ${ado_identity}."
+  else
+    echo "::warning::Could not set Assignee '${ado_identity}' on work item ${work_item_id}."
+    return 1
+  fi
+}
+
 remediate() {
   require_token
   local issue_number="${ISSUE_NUMBER:?}"
@@ -130,9 +170,10 @@ remediate() {
   local area_path="${AREA_PATH:?}"
   local iteration_path="${ITERATION_PATH:?}"
   local work_item_id="${WORK_ITEM_ID:-}"
+  local closer="${ISSUE_CLOSER:-unknown}"
 
   case "$action" in
-    opened|closed|reopened) ;;
+    opened|closed|reopened|assigned) ;;
     *)
       echo "No remediation for action '${action}'."
       return 0
@@ -153,6 +194,12 @@ remediate() {
 
   local patch
   case "$action" in
+    assigned)
+      # Best-effort: never fail the job over an assignee. Needs ASSIGNEE_MAP (JSON login -> ADO
+      # email/display name) because GitHub logins are not resolvable ADO identities.
+      set_assignee "$work_item_id" "${ASSIGNEE_LOGIN:-}" || true
+      return 0
+      ;;
     opened)
       # Only on create: land under GitHub Issues. Do not re-apply on later events —
       # developers move Iteration to the monthly release path after triage.
@@ -177,16 +224,21 @@ PY
       fi
       ;;
     closed)
-      # Process requires Resolution (and other fields) on Closed.
+      # Process requires Resolution, Resolved Comments, Cause Code and Close Code on Closed
+      # (the bot cannot bypass rules).
       # 1) State + Resolution with bypass, then without.
       # 2) State-only with bypass, then without (if Resolution refname is wrong).
       echo "Closing work item ${work_item_id}..."
-      patch="$(python3 <<'PY'
-import json
+      patch="$(python3 - "$closer" <<'PY'
+import json, sys
+note = "Closed via GitHub issue sync by " + sys.argv[1] + "."
 print(json.dumps([
     {"op": "add", "path": "/fields/System.State", "value": "Closed"},
     {"op": "add", "path": "/fields/Microsoft.VSTS.Common.Resolution", "value": "Fixed"},
-    {"op": "add", "path": "/fields/System.History", "value": "Closed via GitHub issue sync."},
+    {"op": "add", "path": "/fields/Custom.ResolvedComments", "value": note},
+    {"op": "add", "path": "/fields/Custom.CauseCode", "value": "Component issue"},
+    {"op": "add", "path": "/fields/Custom.CloseCode", "value": "Solved (Permanently)"},
+    {"op": "add", "path": "/fields/System.History", "value": note},
 ]))
 PY
 )"
@@ -194,7 +246,14 @@ PY
         echo "Work item ${work_item_id} set to Closed."
       else
         echo "Close with Resolution failed; retrying State-only..." >&2
-        patch='[{"op":"add","path":"/fields/System.State","value":"Closed"},{"op":"add","path":"/fields/System.History","value":"Closed via GitHub issue sync."}]'
+        patch="$(python3 - "$closer" <<'PY'
+import json, sys
+print(json.dumps([
+    {"op": "add", "path": "/fields/System.State", "value": "Closed"},
+    {"op": "add", "path": "/fields/System.History", "value": "Closed via GitHub issue sync by " + sys.argv[1] + "."},
+]))
+PY
+)"
         if ! patch_with_fallback "$work_item_id" "$patch"; then
           echo "Failed to close work item ${work_item_id}." >&2
           echo "If logs show TF401322, grant FID_shidoka-bot 'Bypass rules on work item updates'." >&2
@@ -203,6 +262,10 @@ PY
         fi
         echo "Work item ${work_item_id} set to Closed (state only)."
       fi
+      # Closing can reset Assigned To under process rules, so re-apply it: the issue's current
+      # assignee if mapped, otherwise the person who closed it.
+      set_assignee "$work_item_id" "${ASSIGNEE_LOGIN:-$closer}" ||
+        { [[ "${ASSIGNEE_LOGIN:-$closer}" == "$closer" ]] || set_assignee "$work_item_id" "$closer" || true; }
       ;;
     reopened)
       echo "Reopening work item ${work_item_id}..."
