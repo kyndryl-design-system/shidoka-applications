@@ -61,6 +61,16 @@ const componentGuidelines = {
   'Global Components/UI Shell': 'global-components/ui-shell',
   'AI Components/AI Launch Button': 'ai-components/ai-launch-button',
   'AI Components/AI Sources Feedback': 'ai-components/ai-sources-and-feedback',
+  'AI Components/Loaders': 'ai-components/ai-loaders',
+};
+
+// ai loaders story lives outside the component folder, so we need an explicit source path.
+const componentSourceOverrides = {
+  'kyn-ai-loader': {
+    githubPath: 'src/components/reusable/loaders/aiLoader.ts',
+    importPath:
+      '@kyndryl-design-system/shidoka-applications/components/reusable/loaders/aiLoader',
+  },
 };
 
 export const UsageExample = () => {
@@ -75,17 +85,21 @@ export const UsageExample = () => {
   }
 
   const TagHtml = `<${storyComponent}></${storyComponent}>`;
+  const sourceOverride = componentSourceOverrides[storyComponent];
   const FileName = storyFileName
     .split('./src')
     .join('@kyndryl-design-system/shidoka-applications')
     .split('/');
   FileName.pop();
+  const importPath = sourceOverride?.importPath ?? FileName.join('/');
   const sourcePath = storyFileName
     .replace(/^\.\//, '')
     .split('/')
     .slice(0, -1)
     .join('/');
-  const GitHubUrl = `https://github.com/kyndryl-design-system/shidoka-applications/tree/main/${sourcePath}`;
+  const GitHubUrl = sourceOverride?.githubPath
+    ? `https://github.com/kyndryl-design-system/shidoka-applications/blob/main/${sourceOverride.githubPath}`
+    : `https://github.com/kyndryl-design-system/shidoka-applications/tree/main/${sourcePath}`;
   const titleParts =
     storyTitle
       ?.replace(/^Components\//, '')
@@ -102,7 +116,7 @@ export const UsageExample = () => {
       <h2 id="usage">Usage</h2>
 
       <h3 id="usage-js-import">JS Import</h3>
-      <Source code={`import '${FileName.join('/')}';`} />
+      <Source code={`import '${importPath}';`} />
 
       <h3 id="usage-html-tag">HTML Tag</h3>
       <Source code={TagHtml} />
