@@ -1,6 +1,11 @@
 import DocumentationTemplate from './DocumentationTemplate.mdx';
 import { setCustomElementsManifest } from '@storybook/web-components-vite';
 import { withThemeByDataAttribute } from '@storybook/addon-themes';
+import {
+  withDensity,
+  densityGlobalTypes,
+  densityInitialGlobals,
+} from './density.js';
 import customElements from '../custom-elements.json';
 import { INITIAL_VIEWPORTS } from 'storybook/viewport';
 import { BREAKPOINT_VIEWPORTS } from '@kyndryl-design-system/shidoka-foundation/common/helpers/breakpoints';
@@ -27,9 +32,9 @@ export default {
           'Welcome',
           'Components',
           'Global Components',
+          'Patterns',
           'AI Components',
           'AI Patterns',
-          'Patterns',
           'Examples',
           'Tests',
         ],
@@ -68,7 +73,16 @@ export default {
     },
   },
 
+  globalTypes: {
+    ...densityGlobalTypes,
+  },
+
+  initialGlobals: {
+    ...densityInitialGlobals,
+  },
+
   decorators: [
+    withDensity,
     withThemeByDataAttribute({
       themes: {
         light: 'light',
