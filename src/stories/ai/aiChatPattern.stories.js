@@ -19,7 +19,7 @@ import { Default as InputQuery } from './inputQuery.stories.js';
 import { ChatHistory } from './chatHistory.stories.js';
 
 export default {
-  title: 'AI/Patterns/Chat',
+  title: 'AI Patterns/Chat',
 };
 
 export const ChatModal = {

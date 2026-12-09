@@ -11,7 +11,7 @@ import '../../components/reusable/search';
 import '../../components/reusable/link';
 
 export default {
-  title: 'AI/Patterns/Chat',
+  title: 'AI Patterns/Chat',
 };
 
 export const ChatHistory = {
