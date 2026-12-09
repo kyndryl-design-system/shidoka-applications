@@ -8,7 +8,9 @@ on:
     types: [created, edited, deleted]
 
 concurrency:
-  group: issue-${{ github.event.issue.number }}
+  # 'opened' gets its own group: with one shared group, GitHub cancels all but the newest pending
+  # run, and the labeled/assigned events fired alongside 'opened' were cancelling it.
+  group: issue-${{ github.event.issue.number }}-${{ github.event.action == 'opened' && 'create' || 'update' }}
   cancel-in-progress: false
 
 permissions:
@@ -19,12 +21,65 @@ jobs:
     if: ${{ !github.event.issue.pull_request }}
     runs-on: ubuntu-latest
     steps:
-      - uses: danhellem/github-actions-issue-to-work-item@main
+      - name: Checkout sync helpers
+        uses: actions/checkout@v4
+
+      - name: Let creation finish before other events on a new issue
+        if: github.event.action != 'opened' && github.event_name == 'issues'
         env:
-          ado_token: '${{ secrets.ADO_TOKEN }}'
-          github_token: '${{ secrets.GH_TOKEN }}'
-          ado_organization: 'Kyndryl'
-          ado_project: 'Shidoka - Bridge Design System'
-          ado_area_path: 'Shidoka - Bridge Design System\\GitHub Issues'
-          # Process requires Resolution (and other fields) on Closed; bypass so GitHub close/reopen can sync.
-          ado_bypassrules: true
+          CREATED_AT: ${{ github.event.issue.created_at }}
+        run: |
+          age=$(( $(date +%s) - $(date -d "$CREATED_AT" +%s) ))
+          if [ "$age" -lt 90 ]; then
+            echo "Issue is ${age}s old; waiting so the 'opened' run creates the work item first."
+            sleep 45
+          fi
+
+      - name: Sync GitHub issue to ADO work item
+        id: sync
+        continue-on-error: true
+        uses: danhellem/github-actions-issue-to-work-item@main
+        env:
+          ado_token: ${{ secrets.ADO_TOKEN }}
+          github_token: ${{ secrets.GH_TOKEN }}
+          ado_organization: Kyndryl
+          ado_project: Shidoka - Bridge Design System
+          # Landing area for new issues. Iteration is set by the remediate step (non-fatal) so an
+          # invalid iteration node cannot fail work item creation (TF401347).
+          ado_area_path: 'Shidoka - Bridge Design System\GitHub Issues'
+          ado_wit: Issue
+          ado_new_state: New
+          ado_active_state: Active
+          ado_close_state: Closed
+          # The bot lacks "Bypass rules on work item updates" (TF401322 on create), so keep this false.
+          # Close/reopen are handled by the remediate step, which tries bypass then falls back.
+          ado_bypassrules: 'false'
+          log_level: 200
+
+      - name: Enforce create paths and close/reopen state
+        id: remediate
+        if: github.event.action == 'opened' || github.event.action == 'closed' || github.event.action == 'reopened' || github.event.action == 'assigned'
+        env:
+          ADO_TOKEN: ${{ secrets.ADO_TOKEN }}
+          ADO_ORG: Kyndryl
+          ADO_PROJECT: Shidoka - Bridge Design System
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          ISSUE_ACTION: ${{ github.event.action }}
+          ISSUE_CLOSER: ${{ github.event.sender.login }}
+          ASSIGNEE_LOGIN: ${{ github.event.assignee.login || github.event.issue.assignees[0].login }}
+          # JSON object mapping GitHub login to ADO email, e.g. {"octocat":"octo@kyndryl.com"}
+          ASSIGNEE_MAP: ${{ vars.ADO_ASSIGNEE_MAP }}
+          AREA_PATH: 'Shidoka - Bridge Design System\GitHub Issues'
+          ITERATION_PATH: 'Shidoka - Bridge Design System\GitHub Issues'
+          # Upstream action documents an id output but does not set it; remediate looks up by title/tags.
+          WORK_ITEM_ID: ${{ steps.sync.outputs.id }}
+        run: |
+          chmod +x .github/scripts/ado-issue-sync.sh
+          .github/scripts/ado-issue-sync.sh remediate
+
+      - name: Fail if create/close/reopen was not recovered
+        if: always() && (github.event.action == 'opened' || github.event.action == 'closed' || github.event.action == 'reopened') && steps.sync.outcome == 'failure' && (steps.remediate.outcome == 'failure' || steps.remediate.outcome == 'skipped')
+        run: |
+          echo "Upstream sync failed and remediation did not recover the ${{ github.event.action }} event." >&2
+          exit 1
