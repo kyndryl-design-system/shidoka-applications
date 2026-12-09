@@ -3,12 +3,18 @@ import { setCustomElementsManifest } from '@storybook/web-components-vite';
 import { withThemeByDataAttribute } from '@storybook/addon-themes';
 import {
   withDensity,
+  clearDensity,
   densityGlobalTypes,
   densityInitialGlobals,
 } from './density.js';
 import customElements from '../custom-elements.json';
 import { INITIAL_VIEWPORTS } from 'storybook/viewport';
+import { addons } from 'storybook/preview-api';
+import { DOCS_PREPARED } from 'storybook/internal/core-events';
 import { BREAKPOINT_VIEWPORTS } from '@kyndryl-design-system/shidoka-foundation/common/helpers/breakpoints';
+
+// MDX-only pages run no decorators, so a mode set on a story would otherwise persist there.
+addons.getChannel().on(DOCS_PREPARED, clearDensity);
 
 import '@kyndryl-design-system/shidoka-foundation/css/root.css';
 import '@kyndryl-design-system/shidoka-foundation/css/index.css';

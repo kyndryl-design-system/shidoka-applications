@@ -1,6 +1,39 @@
-import { addons } from 'storybook/manager-api';
+import React from 'react';
+import { addons, types, useGlobals } from 'storybook/manager-api';
+import { Select } from 'storybook/internal/components';
 import theme from './theme';
 import { defaultConfig } from 'storybook-addon-tag-badges/manager-helpers';
+import { DENSITY_ITEMS } from './density.js';
+
+const DensityTool = () => {
+  const [globals, updateGlobals, storyGlobals] = useGlobals();
+  const current = globals.density || 'comfort';
+  const title = (DENSITY_ITEMS.find((item) => item.value === current) || {})
+    .title;
+  return React.createElement(
+    Select,
+    {
+      key: current,
+      defaultOptions: [current],
+      options: DENSITY_ITEMS,
+      disabled: 'density' in storyGlobals,
+      ariaLabel: 'Shidoka density mode (data-kd-density)',
+      tooltip: 'Shidoka density mode (data-kd-density)',
+      onSelect: (value) => updateGlobals({ density: value }),
+      showSelectedOptionTitle: true,
+    },
+    title || 'Density'
+  );
+};
+
+addons.register('shidoka/density', () => {
+  addons.add('shidoka/density/tool', {
+    type: types.TOOL,
+    title: 'Density',
+    match: ({ viewMode, tabId }) => viewMode === 'story' && !tabId,
+    render: DensityTool,
+  });
+});
 
 addons.setConfig({
   theme: theme,
