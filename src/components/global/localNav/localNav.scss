@@ -171,6 +171,13 @@ slot[name='search'] {
     min-height: 0;
     padding: 0;
     background: none;
+
+    nav:not(.nav--manual-toggle) & {
+      // Keep line wrapping independent of the panel's animated width.
+      // Subtract nav's 8px padding on each side.
+      width: calc(var(--kd-local-nav-width-expanded) - 16px);
+      scrollbar-gutter: stable;
+    }
   }
 }
 
