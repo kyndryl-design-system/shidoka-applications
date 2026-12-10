@@ -10,6 +10,7 @@ export default {
   subcomponents: {
     FileUploaderListContainer: 'kyn-file-uploader-list-container',
   },
+  parameters: { density: true },
   argTypes: {
     ...ValidationArgs,
   },

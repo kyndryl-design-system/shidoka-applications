@@ -12,6 +12,7 @@ import '../sideDrawer';
 export default {
   title: 'Components/Form Inputs/Date Picker',
   component: 'kyn-date-picker',
+  parameters: { density: true },
   argTypes: {
     locale: { control: { type: 'text' } },
     dateFormat: {
