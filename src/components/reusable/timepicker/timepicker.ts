@@ -72,9 +72,6 @@ export class TimePicker extends FormMixin(LitElement) {
   static override styles = [
     unsafeCSS(TimepickerStyles),
     unsafeCSS(ShidokaFlatpickrTheme),
-    // Flatpickr theme re-includes form-input.scss after timepicker.scss, so the
-    // density override must be a later adopted sheet to win cascade.
-    unsafeCSS('.label-text { margin-bottom: var(--kd-density-xs, 8px); }'),
   ];
 
   /** Label text. */
