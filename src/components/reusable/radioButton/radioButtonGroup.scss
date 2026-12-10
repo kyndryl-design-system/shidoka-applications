@@ -19,7 +19,13 @@ fieldset {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--kyn-radio-group-gap, 12px);
+  gap: var(--kyn-radio-group-gap, var(--kd-density-s, 12px));
+}
+
+fieldset > div:not(.horizontal):not(.description-text):not(.error):not(.warn) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kd-density-s, 12px);
 }
 
 .error {
