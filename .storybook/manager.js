@@ -1,12 +1,14 @@
 import React from 'react';
-import { addons, types, useGlobals } from 'storybook/manager-api';
+import { addons, types, useGlobals, useParameter } from 'storybook/manager-api';
 import { Select } from 'storybook/internal/components';
 import theme from './theme';
 import { defaultConfig } from 'storybook-addon-tag-badges/manager-helpers';
 import { DENSITY_ITEMS } from './density.js';
 
 const DensityTool = () => {
+  const enabled = useParameter('density', false);
   const [globals, updateGlobals, storyGlobals] = useGlobals();
+  if (enabled !== true) return null;
   const current = globals.density || 'comfort';
   const title = (DENSITY_ITEMS.find((item) => item.value === current) || {})
     .title;

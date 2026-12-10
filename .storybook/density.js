@@ -1,9 +1,11 @@
 /**
  * Shidoka density switcher for Storybook (density rollout, Stage 1 task 1.4).
- * The "Density" toolbar control is registered in manager.js and shows on story
- * pages only. Comfort is the default and sets nothing, so default renders are
- * unchanged. Compact and Dense set data-kd-density on <html>, which every story
- * inherits. Docs and introduction pages always render in Comfort.
+ * The "Density" toolbar control is registered in manager.js. It shows only on
+ * story pages whose parameters set `density: true`: set it in a stories file's
+ * default export to opt in every story, or on one story to override. Elsewhere
+ * the mode is not applied. Comfort is the default and sets nothing, so default
+ * renders are unchanged. Compact and Dense set data-kd-density on <html>, which
+ * the story inherits. Docs and introduction pages always render in Comfort.
  * URL: ?globals=density:compact
  */
 export const DENSITY_MODES = ['comfort', 'compact', 'dense'];
@@ -30,6 +32,7 @@ export const withDensity = (story, context) => {
   const mode = context.globals && context.globals.density;
   if (
     context.viewMode === 'story' &&
+    context.parameters.density === true &&
     mode &&
     mode !== 'comfort' &&
     DENSITY_MODES.includes(mode)
