@@ -12,6 +12,7 @@ import { characters } from '../table/story-helpers/ultils.sample';
 export default {
   title: 'Components/Data Display/Meta Data',
   component: 'kyn-meta-data',
+  parameters: { density: true },
   decorators: [
     (story) => html`
       <style>
