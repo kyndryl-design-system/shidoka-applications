@@ -12,6 +12,7 @@ import '../tabs';
 export default {
   title: 'Components/Form Inputs/Timepicker',
   component: 'kyn-time-picker',
+  parameters: { density: true },
   argTypes: {
     size: {
       options: ['xs', 'sm', 'md', 'lg'],
