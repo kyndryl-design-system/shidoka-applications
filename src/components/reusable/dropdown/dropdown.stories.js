@@ -1048,6 +1048,7 @@ export const AddNewOptionValidation = {
               slot="add-option-input"
               class="add-option-input"
               type="text"
+              size="sm"
               label="Add new option"
               hideLabel
               placeholder="Add item..."
