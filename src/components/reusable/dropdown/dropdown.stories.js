@@ -828,7 +828,7 @@ export const AddNewOption = {
           slot="add-option-input"
           class="add-option-input"
           type="text"
-          size="sm"
+          size=${args.size === 'sm' || args.size === 'xs' ? 'sm' : 'md'}
           label="Add new option"
           hideLabel
           placeholder="Add item..."
@@ -1048,7 +1048,7 @@ export const AddNewOptionValidation = {
               slot="add-option-input"
               class="add-option-input"
               type="text"
-              size="sm"
+              size=${args.size === 'sm' || args.size === 'xs' ? 'sm' : 'md'}
               label="Add new option"
               hideLabel
               placeholder="Add item..."
