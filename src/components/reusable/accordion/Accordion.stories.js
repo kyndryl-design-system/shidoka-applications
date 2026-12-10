@@ -16,6 +16,7 @@ export default {
   title: 'Components/Layout & Structure/Accordion',
   component: 'kyn-accordion',
   subcomponents: { 'kyn-accordion-item': 'kyn-accordion-item' },
+  parameters: { density: true },
 };
 
 const args = {
