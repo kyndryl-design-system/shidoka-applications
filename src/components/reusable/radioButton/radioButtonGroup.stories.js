@@ -9,6 +9,7 @@ export default {
   subcomponents: {
     'kyn-radio-button': 'kyn-radio-button',
   },
+  parameters: { density: true },
   argTypes: {
     ...ValidationArgs,
   },
