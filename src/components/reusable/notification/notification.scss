@@ -15,6 +15,10 @@
 }
 
 // change card backgound and outline as per types
+kyn-card::part(card-wrapper) {
+  padding: var(--kd-density-m, 16px);
+}
+
 kyn-card.notification-inline::part(card-wrapper) {
   outline: none;
   border: none;
@@ -134,7 +138,7 @@ kyn-link::part(link) {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding-top: 10px;
+    padding-top: var(--kd-density-xs, 8px);
   }
 
   &-state-icon {
@@ -209,7 +213,7 @@ kyn-link::part(link) {
 
 .notification-description {
   @include typography.type-ui-03;
-  margin-top: 8px;
+  margin-top: var(--kd-density-xxs, 4px);
   color: var(--kd-color-text-level-primary);
   font-weight: var(--kd-font-weight-regular);
   line-height: 16px;
