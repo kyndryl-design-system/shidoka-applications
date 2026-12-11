@@ -12,6 +12,7 @@ import { SwiperConfig } from '../../common/helpers/swiper';
 
 export default {
   title: 'Patterns/Carousel',
+  parameters: { density: true },
   decorators: [
     (story) =>
       html`
@@ -19,7 +20,7 @@ export default {
           /* example styles, not to be used */
           .swiper-slide {
             height: 200px;
-            padding: 16px;
+            padding: var(--kd-density-m, 16px);
             background-color: var(--kd-color-background-container-soft);
             border-radius: 8px;
           }
