@@ -22,7 +22,7 @@ export const Default = {
         .page-header {
           display: flex;
           flex-direction: column;
-          gap: 32px;
+          gap: var(--kd-density-dashboard-section-gap, 32px);
         }
 
         .page-header-row {
@@ -30,7 +30,7 @@ export const Default = {
           flex-direction: column;
           justify-content: center;
           align-items: flex-start;
-          gap: 16px;
+          gap: var(--kd-density-m, 16px);
           align-self: stretch;
         }
 
@@ -47,7 +47,7 @@ export const Default = {
           justify-content: flex-start;
           flex-wrap: wrap;
           align-items: center;
-          gap: 16px;
+          gap: var(--kd-density-m, 16px);
           align-self: stretch;
         }
 
