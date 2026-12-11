@@ -1049,6 +1049,9 @@ export class Dropdown extends FormMixin(LitElement) {
         (option as any).allowAddOption = this.allowAddOption;
         (option as any).multiple = this.multiple;
         (option as any).readonly = this.readonly;
+        if (tag === 'KYN-DROPDOWN-OPTION') {
+          (option as any).size = this.size;
+        }
       }
     });
   }
@@ -2073,6 +2076,14 @@ export class Dropdown extends FormMixin(LitElement) {
       this.options.forEach((opt) => (opt.multiple = this.multiple));
     }
 
+    if (changedProps.has('size')) {
+      this.options.forEach((opt) => {
+        if (opt instanceof DropdownOption) {
+          opt.size = this.size;
+        }
+      });
+    }
+
     if (changedProps.has('searchText') && this.searchEl) {
       this.searchEl.value = this.searchText;
     }
@@ -2080,7 +2091,8 @@ export class Dropdown extends FormMixin(LitElement) {
     if (
       changedProps.has('multiple') ||
       changedProps.has('allowAddOption') ||
-      changedProps.has('readonly')
+      changedProps.has('readonly') ||
+      changedProps.has('size')
     ) {
       this.updateChildOptions();
     }
@@ -2138,6 +2150,10 @@ export class Dropdown extends FormMixin(LitElement) {
     Options.forEach((option) => {
       // set option multiple state
       option.multiple = this.multiple;
+
+      if (option instanceof DropdownOption) {
+        option.size = this.size;
+      }
 
       if (this.multiple) {
         // set option selected state
