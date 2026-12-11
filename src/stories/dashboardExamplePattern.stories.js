@@ -1209,7 +1209,6 @@ const renderChartWidget = (chart) => html`
 
 export default {
   title: 'Patterns/Dashboard Example',
-  component: 'kyn-ui-shell',
   decorators: [
     (story) => html`
       <style>

@@ -3,6 +3,7 @@ import '../../components/reusable/loaders/aiLoader';
 
 export default {
   title: 'AI Components/Loaders',
+  component: 'kyn-ai-loader',
 };
 
 export const Default = {
