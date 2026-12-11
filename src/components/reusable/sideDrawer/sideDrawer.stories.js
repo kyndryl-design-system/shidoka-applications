@@ -7,6 +7,7 @@ import '../link';
 export default {
   title: 'Components/Overlays & Floating UI/Side Drawer',
   component: 'kyn-side-drawer',
+  parameters: { density: true },
   argTypes: {
     size: {
       options: ['md', 'sm', 'xl', 'standard'],
