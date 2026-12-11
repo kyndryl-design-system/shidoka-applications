@@ -20,6 +20,7 @@ const hiddenCardArgType = {
 export default {
   title: 'Components/Layout & Structure/Card',
   component: 'kyn-card',
+  parameters: { density: true },
   args: {
     hideBorder: false,
     compact: false,

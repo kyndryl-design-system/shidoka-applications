@@ -15,6 +15,7 @@ const notificationBodyMsg =
 export default {
   title: 'Components/Feedback & Status/Notification',
   component: 'kyn-notification',
+  parameters: { density: true },
   subcomponents: {
     'kyn-notification-container': 'kyn-notification-container',
   },
