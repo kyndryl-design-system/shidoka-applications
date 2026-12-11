@@ -28,16 +28,16 @@ export const SideDrawer = {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 16px;
+            gap: var(--kd-density-m, 16px);
             background: var(--kd-color-background-container-default);
             border-radius: 8px;
-            padding: 16px;
+            padding: var(--kd-density-m, 16px);
 
             & .right {
               margin-left: auto;
               display: flex;
               align-items: center;
-              gap: 8px;
+              gap: var(--kd-density-xs, 8px);
             }
           }
         }
@@ -146,16 +146,16 @@ export const Inline = {
             flex-wrap: wrap;
             flex-direction: column;
             align-items: stretch;
-            gap: 16px;
+            gap: var(--kd-density-m, 16px);
             background: var(--kd-color-background-container-default);
             border-radius: 4px;
-            padding: 16px;
+            padding: var(--kd-density-m, 16px);
 
             & .right {
               margin-left: auto;
               display: flex;
               align-items: center;
-              gap: 8px;
+              gap: var(--kd-density-xs, 8px);
             }
           }
         }
@@ -349,16 +349,16 @@ export const FunctionalExample = {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 16px;
+            gap: var(--kd-density-m, 16px);
             background: var(--kd-color-background-container-default);
             border-radius: 8px;
-            padding: 16px;
+            padding: var(--kd-density-m, 16px);
 
             & .right {
               margin-left: auto;
               display: flex;
               align-items: center;
-              gap: 8px;
+              gap: var(--kd-density-xs, 8px);
             }
           }
         }
