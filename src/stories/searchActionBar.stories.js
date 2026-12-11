@@ -17,6 +17,9 @@ import circleDashIcon from '@kyndryl-design-system/shidoka-icons/svg/monochrome/
 
 export default {
   title: 'Patterns/Search & Action Bar',
+  parameters: {
+    density: true,
+  },
 };
 
 export const SideDrawer = {
