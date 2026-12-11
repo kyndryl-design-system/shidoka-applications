@@ -52,6 +52,7 @@ export default {
     },
   },
   parameters: {
+    density: true,
     // disable violations flagged in chartjs-plugin-a11y-legend
     a11y: {
       config: {
