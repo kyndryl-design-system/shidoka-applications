@@ -13,6 +13,7 @@ import refreshIcon from '@kyndryl-design-system/shidoka-icons/svg/monochrome/16/
 
 export default {
   title: 'Patterns/Page Header',
+  parameters: { density: true },
 };
 
 export const Default = {
