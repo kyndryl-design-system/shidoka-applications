@@ -79,6 +79,14 @@ export const Accordion = {
   },
 };
 
+export const AccordionWithNumbers = {
+  args: {
+    ...args,
+    showNumbers: true,
+  },
+  render: Accordion.render,
+};
+
 export const AccordionWithIcons = {
   args: args,
   render: (args) => {
