@@ -284,6 +284,7 @@ export class TableHeader extends LitElement {
     // Check if group label is truncated after render
     if (this._isGroupFirst && this._groupLabel) {
       requestAnimationFrame(() => this._checkGroupLabelTruncation());
+      this._observeGroupLabelBar();
     }
   }
 
@@ -475,17 +476,42 @@ export class TableHeader extends LitElement {
 
     this._groupLabelResizeObserver = new ResizeObserver(() => {
       this._updateGroupLabelDimensions();
+      if (this._isGroupFirst && this._groupLabel) {
+        this._measureGroupHeight();
+      }
     });
     this._groupLabelResizeObserver.observe(this);
+    this._observeGroupLabelBar();
 
     // listen for window resize to catch viewport changes
     window.addEventListener('resize', this._handleWindowResize);
+  }
+
+  /**
+   * Observes the first child's label bar so its height is re-measured when
+   * density tokens change its padding without resizing the host.
+   * @ignore
+   */
+  private _observeGroupLabelBar() {
+    if (!this._groupLabelResizeObserver) return;
+    const labelBar = this.shadowRoot?.querySelector(
+      '.group-label-bar'
+    ) as HTMLElement | null;
+    if (labelBar && labelBar !== this._observedGroupLabelBar) {
+      if (this._observedGroupLabelBar) {
+        this._groupLabelResizeObserver.unobserve(this._observedGroupLabelBar);
+      }
+      this._groupLabelResizeObserver.observe(labelBar);
+      this._observedGroupLabelBar = labelBar;
+    }
   }
 
   override disconnectedCallback() {
     super.disconnectedCallback();
     this._groupAttrObserver?.disconnect();
     this._groupLabelResizeObserver?.disconnect();
+    this._groupLabelResizeObserver = undefined;
+    this._observedGroupLabelBar = undefined;
     window.removeEventListener('resize', this._handleWindowResize);
   }
 
@@ -515,6 +541,12 @@ export class TableHeader extends LitElement {
    * @ignore
    */
   private _groupLabelResizeObserver?: ResizeObserver;
+
+  /**
+   * Label bar element currently watched by the resize observer.
+   * @ignore
+   */
+  private _observedGroupLabelBar?: HTMLElement;
 
   /**
    * Measure the label bar height for consistent spacing across all siblings
