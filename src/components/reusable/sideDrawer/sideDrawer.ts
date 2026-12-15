@@ -220,6 +220,7 @@ export class SideDrawer extends LitElement {
                 class="drag-handle ${this._dragging ? 'dragging' : ''}"
                 @pointerdown=${this._onDragStart}
                 aria-hidden="true"
+                tabindex="0"
               >
                 <span class="drag-lines"></span>
               </div>

@@ -143,6 +143,22 @@ export const VerticalDragHandle = {
       window.addEventListener('pointercancel', onUp);
     };
 
+    const STEP = 16;
+    const handleKeyDown = (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const track = e.currentTarget.closest('.divider-drag-demo__layout');
+      const paneA = track.querySelector('.divider-drag-demo__pane--a');
+      const trackWidth = track.getBoundingClientRect().width;
+      const current = paneA.getBoundingClientRect().width;
+      const delta = e.key === 'ArrowLeft' ? -STEP : STEP;
+      const min = 80;
+      const max = trackWidth - 80 - 8;
+      const next = Math.min(Math.max(min, current + delta), max);
+      paneA.style.flexBasis = `${next}px`;
+      paneA.style.flexGrow = '0';
+    };
+
     return html`
       <style>
         .divider-drag-demo {
@@ -191,8 +207,10 @@ export const VerticalDragHandle = {
             aria-orientation="vertical"
             aria-label=${args.resizeLabel}
             @pointerdown=${handlePointerDown}
+            @keydown=${handleKeyDown}
           >
             <kyn-divider
+              tabindex="0"
               vertical
               ?drag-handle=${args.dragHandle}
               ?decorative=${args.decorative}
@@ -269,6 +287,22 @@ export const HorizontalDragHandle = {
       window.addEventListener('pointercancel', onUp);
     };
 
+    const STEP = 16;
+    const handleKeyDown = (e) => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      const track = e.currentTarget.closest('.divider-drag-demo-h__layout');
+      const paneA = track.querySelector('.divider-drag-demo-h__pane--a');
+      const trackHeight = track.getBoundingClientRect().height;
+      const current = paneA.getBoundingClientRect().height;
+      const delta = e.key === 'ArrowUp' ? -STEP : STEP;
+      const min = 60;
+      const max = trackHeight - 60 - 8;
+      const next = Math.min(Math.max(min, current + delta), max);
+      paneA.style.flexBasis = `${next}px`;
+      paneA.style.flexGrow = '0';
+    };
+
     return html`
       <style>
         .divider-drag-demo-h {
@@ -310,9 +344,11 @@ export const HorizontalDragHandle = {
           <div
             class="divider-drag-demo-h__divider"
             role="separator"
+            tabindex="0"
             aria-orientation="horizontal"
             aria-label=${args.resizeLabel}
             @pointerdown=${handlePointerDown}
+            @keydown=${handleKeyDown}
           >
             <kyn-divider
               ?drag-handle=${args.dragHandle}
