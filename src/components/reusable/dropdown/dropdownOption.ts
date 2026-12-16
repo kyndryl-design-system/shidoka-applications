@@ -36,6 +36,13 @@ export class DropdownOption extends LitElement {
   @property({ type: Boolean })
   accessor disabled = false;
 
+  /**
+   * Size option derived from parent dropdown. "xs", "sm", "md", or "lg".
+   * @internal
+   */
+  @property({ type: String, reflect: true })
+  accessor size = 'md';
+
   /** Allow Add Option state, derived from parent. */
   @property({ type: Boolean })
   accessor allowAddOption = false;
@@ -96,6 +103,9 @@ export class DropdownOption extends LitElement {
       'menu-item': true,
       'option-is-readonly': this.readonly,
       'ai-connected': this.kind === 'ai',
+      'size--xs': this.size === 'xs',
+      'size--sm': this.size === 'sm',
+      'size--lg': this.size === 'lg',
     };
 
     return html`
@@ -189,6 +199,9 @@ export class DropdownOption extends LitElement {
     const parent = this.closest('kyn-dropdown') as any;
     if (parent) {
       this.kind = parent.kind;
+      if (parent.size) {
+        this.size = parent.size;
+      }
 
       parent.addEventListener('kind-changed', (e: Event) => {
         this.kind = (e as CustomEvent<'ai' | 'default'>).detail;

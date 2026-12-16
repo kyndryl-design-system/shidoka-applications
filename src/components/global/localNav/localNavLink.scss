@@ -22,6 +22,15 @@ a {
 
   @media screen and (min-width: 42rem) {
     padding: 8px;
+
+    .top-level:not(.nav-expanded):not(.manual-toggle-variant) & {
+      width: calc(var(--kd-local-nav-width) - 16px);
+    }
+
+    .top-level.nav-expanded:not(.manual-toggle-variant) & {
+      // Fit two text lines within the existing row without moving its icon.
+      padding-block: 0;
+    }
   }
 
   .has-icon & .icon {
@@ -263,6 +272,18 @@ a {
 
   .nav-expanded & {
     display: block;
+  }
+
+  @media (min-width: 42rem) {
+    .top-level.nav-expanded:not(.manual-toggle-variant) & {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
   }
 
   .top-level.manual-toggle-variant & {
