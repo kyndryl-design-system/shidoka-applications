@@ -15,6 +15,10 @@ import closeIcon from '@kyndryl-design-system/shidoka-icons/svg/monochrome/16/cl
 
 import SideDrawerScss from './sideDrawer.scss?inline';
 
+const MIN_DRAWER_WIDTH = 384;
+const MAX_DRAWER_WIDTH = 1024;
+const KEYBOARD_RESIZE_STEP_PX = 16;
+
 /**
  * Side Drawer.
  * @slot unnamed - Slot for drawer body content.
@@ -218,9 +222,13 @@ export class SideDrawer extends LitElement {
           ? html`
               <div
                 class="drag-handle ${this._dragging ? 'dragging' : ''}"
-                @pointerdown=${this._onDragStart}
-                aria-hidden="true"
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize drawer"
                 tabindex="0"
+                @pointerdown=${this._onDragStart}
+                @keydown=${this._onDragHandleKeyDown}
+                @keyup=${this._onDragHandleKeyUp}
               >
                 <span class="drag-lines"></span>
               </div>
@@ -382,6 +390,41 @@ export class SideDrawer extends LitElement {
     this._dragging = false;
     window.removeEventListener('pointermove', this._boundOnDragMove);
     window.removeEventListener('pointerup', this._boundOnDragEnd);
+
+    const width = this._dialog.offsetWidth;
+    this.dispatchEvent(new CustomEvent('on-resize', { detail: { width } }));
+  }
+
+  /**
+   * Keyboard resize for the drag handle.
+   */
+  private _onDragHandleKeyDown(e: KeyboardEvent) {
+    if (!this.resizable) return;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+
+    e.preventDefault();
+
+    const currentWidth = this._dialog.offsetWidth;
+    const delta =
+      e.key === 'ArrowLeft'
+        ? KEYBOARD_RESIZE_STEP_PX
+        : -KEYBOARD_RESIZE_STEP_PX;
+
+    this._setDrawerWidth(currentWidth + delta);
+  }
+
+  private _setDrawerWidth(width: number): number {
+    const clamped = Math.min(
+      MAX_DRAWER_WIDTH,
+      Math.max(MIN_DRAWER_WIDTH, width)
+    );
+    this._dialog.style.width = `${clamped}px`;
+    return clamped;
+  }
+
+  private _onDragHandleKeyUp(e: KeyboardEvent) {
+    if (!this.resizable) return;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
 
     const width = this._dialog.offsetWidth;
     this.dispatchEvent(new CustomEvent('on-resize', { detail: { width } }));
