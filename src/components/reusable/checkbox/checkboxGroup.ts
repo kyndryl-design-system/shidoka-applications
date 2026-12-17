@@ -137,6 +137,12 @@ export class CheckboxGroup extends FormMixin(LitElement) {
   @state()
   accessor filteredCheckboxes: Array<any> = [];
 
+  /** Whether description slot has content.
+   * @internal
+   */
+  @state()
+  accessor _hasDescription = false;
+
   override render() {
     return html`
       <div>
@@ -174,8 +180,13 @@ export class CheckboxGroup extends FormMixin(LitElement) {
             <span>${this.label}</span>
             <slot name="tooltip"></slot>
           </legend>
-          <div class="description-text">
-            <slot name="description"></slot>
+          <div class="description-text ${this._hasDescription ? '' : 'empty'}">
+            <slot
+              name="description"
+              @slotchange=${(e: Event) =>
+                (this._hasDescription =
+                  (e.target as HTMLSlotElement).assignedNodes().length > 0)}
+            ></slot>
           </div>
           ${this._isInvalid
             ? html`
@@ -192,7 +203,7 @@ export class CheckboxGroup extends FormMixin(LitElement) {
               `
             : null}
 
-          <div class="${this.horizontal ? 'horizontal' : ''}">
+          <div class="options ${this.horizontal ? 'horizontal' : ''}">
             ${this.selectAll
               ? html`
                   <kyn-checkbox

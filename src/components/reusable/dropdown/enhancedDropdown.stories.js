@@ -19,6 +19,7 @@ export default {
   subcomponents: {
     EnhancedDropdownOption: 'kyn-enhanced-dropdown-option',
   },
+  parameters: { density: true },
   argTypes: {
     size: {
       options: ['sm', 'md', 'lg'],

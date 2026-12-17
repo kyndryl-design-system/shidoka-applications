@@ -13,6 +13,7 @@ export default {
     'kyn-checkbox': 'kyn-checkbox',
     'kyn-checkbox-subgroup': 'kyn-checkbox-subgroup',
   },
+  parameters: { density: true },
   argTypes: {
     ...ValidationArgs,
   },

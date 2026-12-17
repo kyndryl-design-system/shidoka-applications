@@ -15,11 +15,24 @@ fieldset {
   padding: 0;
 }
 
-.horizontal {
+legend.label-text {
+  margin-bottom: var(--kd-density-xs, 8px);
+}
+
+.description-text.empty {
+  display: none;
+}
+
+.options {
   display: flex;
+  flex-direction: column;
+  gap: var(--kd-density-xxs, 4px);
+}
+
+.horizontal {
+  flex-direction: row;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 12px;
 }
 
 .select-all {
@@ -31,7 +44,8 @@ fieldset {
 }
 
 .reveal-toggle {
-  margin-top: 10px;
+  align-self: flex-start;
+  margin-top: calc(10px - var(--kd-density-xxs, 4px));
   padding: 0;
   background: none;
   border: none;

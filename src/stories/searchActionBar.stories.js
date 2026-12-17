@@ -75,7 +75,7 @@ export const SideDrawer = {
                 <span class="filter-text">Filter</span>
               </kyn-button>
 
-              <kyn-accordion compact>
+              <kyn-accordion>
                 <kyn-accordion-item opened>
                   <span slot="icon">${unsafeSVG(filterIcon)}</span>
                   <span slot="title"> Results (#) </span>
@@ -408,7 +408,7 @@ export const FunctionalExample = {
                 <span class="filter-text">Filter</span>
               </kyn-button>
 
-              <kyn-accordion compact>
+              <kyn-accordion>
                 <kyn-accordion-item opened>
                   <span slot="icon">${unsafeSVG(filterIcon)}</span>
                   <span slot="title"> Results (${total}) </span>

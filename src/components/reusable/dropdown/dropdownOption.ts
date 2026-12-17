@@ -141,6 +141,7 @@ export class DropdownOption extends LitElement {
                   ?disabled=${this.disabled}
                   ?readonly=${!this.disabled && this.readonly}
                   notFocusable
+                  visiblyHidden
                   .indeterminate=${this.indeterminate}
                   @on-checkbox-change=${(e: Event) =>
                     this.handleCheckboxChange(e)}
