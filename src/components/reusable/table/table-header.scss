@@ -43,6 +43,11 @@
   overflow: visible;
 }
 
+// Reserves the density-XS gap plus the 1px resize handle, which is absolutely positioned.
+:host([resizable]) .container {
+  margin-right: calc(var(--kd-density-xs, 8px) + 1px);
+}
+
 // Also show overflow for resizable columns on hover to display the extended resize-handle
 :host([resizable]) .resize-handle:hover,
 :host([resizable]) .resize-handle:focus-visible {
