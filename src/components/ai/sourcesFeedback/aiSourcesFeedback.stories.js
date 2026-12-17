@@ -209,6 +209,9 @@ const feedbackFormContent = () => html`
   </form>
 
   <style>
+    .feedback-header {
+      padding-right: 25px;
+    }
     kyn-text-area {
       width: 100%;
     }
