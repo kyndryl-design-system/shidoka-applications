@@ -94,7 +94,8 @@
   }
 
   .title-desc {
-    padding-right: var(--kd-density-xs, 8px);
+    display: flex;
+    flex-direction: column;
   }
 
   .title {
@@ -107,6 +108,7 @@
     @include typography.type-ui-03;
     font-weight: var(--kd-font-weight-regular);
     color: var(--kd-color-text-level-primary);
+    display: var(--kd-density-subtitle-display, block);
 
     .compact & {
       display: none;
@@ -130,7 +132,6 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: var(--kd-density-xs, 8px);
   overflow: auto;
   flex-grow: 1;
 
@@ -156,8 +157,6 @@
 }
 
 slot[name='footer']::slotted(*) {
-  margin-top: var(--kd-density-xs, 8px);
-
   .compact & {
     margin-top: 4px;
   }

@@ -30,7 +30,8 @@ export default {
           display: flex;
           flex-direction: column;
           gap: var(--kd-density-m, 16px);
-          padding-bottom: var(--kd-density-xs, 8px);
+          padding: var(--kd-density-xs, 8px);
+          padding-bottom: calc(2 * var(--kd-density-xs, 8px));
         }
         .catalog-card-top {
           display: flex;

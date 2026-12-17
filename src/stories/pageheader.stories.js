@@ -39,7 +39,7 @@ export const Default = {
           display: flex;
           flex-direction: column;
           align-items: flex-start;
-          gap: 16px;
+          gap: var(--kd-density-m, 16px);
           align-self: stretch;
         }
 
@@ -62,6 +62,7 @@ export const Default = {
             flex-direction: row;
             justify-content: space-between;
             align-items: center;
+            gap: 0;
           }
 
           .page-header__content__actions-btn {
