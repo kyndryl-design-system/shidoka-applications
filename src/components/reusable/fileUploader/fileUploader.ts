@@ -224,13 +224,7 @@ export class FileUploader extends FormMixin(LitElement) {
           </div>
         </div>
         <!-- File list -->
-        <div
-          class=${classMap({
-            'file-info-container': true,
-            'border-and-padding':
-              this._validFiles.length > 0 || this._invalidFiles.length > 0,
-          })}
-        >
+        <div class="file-info-container">
           <!-- Invalid files -->
           ${this._invalidFiles.length > 0
             ? html`
