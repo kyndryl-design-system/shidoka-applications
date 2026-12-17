@@ -3,15 +3,19 @@
 
 :host {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: var(--kd-density-page-section-gap-m, 16px);
   width: 100%;
-  padding: var(--kd-spacing-8) var(--kd-spacing-0)
+  padding: var(--kd-spacing-0) var(--kd-spacing-0)
     var(--kd-density-page-section-gap-m, 16px);
 }
 
+:host [hidden] {
+  display: none;
+}
+
 .title-wrapper {
-  margin-right: var(--kd-spacing-16);
+  padding: var(--kd-spacing-0) var(--kd-density-page-section-gap-m, 16px);
 }
 
 .title {
@@ -28,8 +32,6 @@
 }
 
 .slot-wrapper {
-  height: 52px;
   display: flex;
   align-items: center;
-  justify-content: space-around;
 }

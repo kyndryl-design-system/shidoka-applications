@@ -1,5 +1,5 @@
 import { LitElement, html, unsafeCSS } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 
 import styles from './table-toolbar.scss?inline';
 
@@ -23,9 +23,27 @@ export class TableToolbar extends LitElement {
   @property({ type: String })
   accessor tableSubtitle = '';
 
+  /** @internal */
+  @state()
+  accessor _hasSlotContent = false;
+
+  private _handleSlotChange(e: Event) {
+    const slot = e.target as HTMLSlotElement;
+    this._hasSlotContent = slot
+      .assignedNodes({ flatten: true })
+      .some(
+        (node) =>
+          node.nodeType === Node.ELEMENT_NODE ||
+          (node.textContent ?? '').trim() !== ''
+      );
+  }
+
   override render() {
     return html`
-      <div class="title-wrapper">
+      <div
+        class="title-wrapper"
+        ?hidden=${!this.tableTitle && !this.tableSubtitle}
+      >
         ${this.tableTitle
           ? html`<div class="title">${this.tableTitle}</div>`
           : ''}
@@ -34,8 +52,8 @@ export class TableToolbar extends LitElement {
           : ''}
       </div>
 
-      <div class="slot-wrapper">
-        <slot></slot>
+      <div class="slot-wrapper" ?hidden=${!this._hasSlotContent}>
+        <slot @slotchange=${this._handleSlotChange}></slot>
       </div>
     `;
   }
