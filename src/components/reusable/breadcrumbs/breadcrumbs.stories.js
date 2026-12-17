@@ -6,6 +6,7 @@ import './';
 export default {
   title: 'Components/Navigation/Breadcrumbs',
   component: 'kyn-breadcrumbs',
+  parameters: { density: true },
 };
 
 export const Breadcrumbs = {

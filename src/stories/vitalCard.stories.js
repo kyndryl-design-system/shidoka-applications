@@ -10,6 +10,7 @@ import '@kyndryl-design-system/shidoka-foundation/css/typography.css';
 
 export default {
   title: 'Patterns/Vital Card',
+  parameters: { density: true },
 };
 
 const args = {
@@ -55,7 +56,7 @@ export const Default = {
       <style>
         .vital-card-title-label {
           color: var(--kd-color-text-level-secondary);
-          margin-bottom: 8px;
+          margin-bottom: var(--kd-density-xs, 8px);
           display: flex;
           gap: 8px;
         }
@@ -180,7 +181,7 @@ export const WithTitleTooltip = {
       <style>
         .vital-card-title-label {
           color: var(--kd-color-text-level-secondary);
-          margin-bottom: 8px;
+          margin-bottom: var(--kd-density-xs, 8px);
           display: flex;
           gap: 8px;
         }

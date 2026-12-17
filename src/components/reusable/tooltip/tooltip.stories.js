@@ -5,6 +5,9 @@ import './index';
 export default {
   title: 'Components/Overlays & Floating UI/Tooltip',
   component: 'kyn-tooltip',
+  parameters: {
+    density: true,
+  },
 };
 
 const args = {

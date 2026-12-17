@@ -22,7 +22,7 @@
   position: absolute;
   background: var(--kd-color-background-container-overlay-background);
   border-radius: 8px;
-  padding: 24px;
+  padding: var(--kd-density-l, 24px);
   color: inherit;
   overflow: visible;
   min-width: var(--kyn-popover-narrow-width);
@@ -63,10 +63,10 @@
   width: var(--kyn-popover-mini-width);
   min-width: 0;
   max-width: var(--kyn-popover-mini-max-width);
-  padding: 12px;
+  padding: var(--kd-density-s, 12px);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kd-density-xxs, 4px);
   justify-content: space-between;
 
   h2 {
@@ -83,11 +83,11 @@
   max-width: var(--kyn-popover-narrow-max-width);
 
   h2 {
-    max-width: calc(95% - 20px);
+    max-width: calc(100% - 32px - var(--kd-density-l, 24px));
   }
 
   .label {
-    max-width: calc(95% - 20px);
+    max-width: calc(100% - 32px - var(--kd-density-l, 24px));
   }
 }
 
@@ -96,11 +96,11 @@
   max-width: var(--kyn-popover-wide-max-width);
 
   h2 {
-    max-width: calc(95% - 20px);
+    max-width: calc(100% - 32px - var(--kd-density-l, 24px));
   }
 
   .label {
-    max-width: calc(95% - 20px);
+    max-width: calc(100% - 32px - var(--kd-density-l, 24px));
   }
 }
 
@@ -125,7 +125,7 @@
 }
 
 :host [part='panel'] header {
-  margin-bottom: 24px;
+  margin-bottom: var(--kd-density-m, 16px);
   position: relative;
   width: 100%;
 }
@@ -168,7 +168,6 @@
 
 :host [part='panel'] .body {
   flex-grow: 1;
-  margin-bottom: 32px;
   max-height: var(--kyn-popover-body-max-height);
   overflow-y: auto;
   scrollbar-width: thin;
@@ -188,8 +187,8 @@
 :host [part='panel'] .footer {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-top: 16px;
+  gap: var(--kd-density-page-section-gap-m, 16px);
+  margin-top: var(--kd-density-m, 16px);
   flex-wrap: wrap;
 
   &:has(.action-button[value='tertiary']) {
@@ -213,7 +212,7 @@
 :host [part='panel'] .mini-header {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--kd-density-xxs, 4px);
   width: 95%;
   position: relative;
 

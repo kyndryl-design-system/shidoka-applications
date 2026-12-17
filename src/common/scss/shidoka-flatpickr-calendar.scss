@@ -41,7 +41,7 @@ $calendar-box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.08),
   border: none;
   box-sizing: border-box;
   opacity: 0;
-  padding: 8px;
+  padding: var(--kd-density-xxs, 4px);
   display: none;
   text-align: center;
   visibility: hidden;
@@ -177,11 +177,11 @@ $calendar-box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.08),
   }
 
   &.noCalendar {
-    padding: 0;
+    padding: var(--kd-density-xxs, 4px);
   }
 
   &:not(.noCalendar) {
-    padding: 4px 0;
+    padding: var(--kd-density-xxs, 4px);
 
     .flatpickr-time {
       border: var(--kd-color-border-variants-light);
@@ -240,7 +240,7 @@ $calendar-box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.08),
 
 .flatpickr-calendar.static {
   position: absolute;
-  top: calc(100% + 2px);
+  top: calc(100% + var(--kd-density-xxs, 4px));
 }
 
 .flatpickr-calendar.multiMonth
@@ -343,7 +343,7 @@ $calendar-box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.08),
 
 .flatpickr-months .flatpickr-month {
   border-radius: 5px;
-  margin-bottom: 10px;
+  margin-bottom: var(--kd-density-xxs, 4px);
   background: $date-picker-background;
   color: var(--kd-color-date-and-time-picker-text-title);
   fill: var(--kd-color-date-and-time-picker-text-title);
@@ -593,7 +593,7 @@ $calendar-box-shadow: 0px 4px 12px 0px rgba(0, 0, 0, 0.08),
 
 .flatpickr-current-month .numInputWrapper {
   min-width: 5ch;
-  margin-left: 12px;
+  margin-left: var(--kd-density-xxs, 4px);
   text-align: center;
   display: inline-block;
 }
@@ -744,7 +744,7 @@ span.flatpickr-weekday {
 }
 
 .dayContainer {
-  padding: 0;
+  padding: var(--kd-density-xxs, 4px) 0;
   outline: 0;
   text-align: left;
   width: 316px;
@@ -781,10 +781,10 @@ span.flatpickr-weekday {
   -webkit-flex-basis: 14.2857143%;
   -ms-flex-preferred-size: 14.2857143%;
   flex-basis: 14.2857143%;
-  max-width: 37px;
-  height: 37px;
-  line-height: 37px;
-  margin: 4px 2px;
+  max-width: 40px;
+  height: 40px;
+  line-height: 40px;
+  margin: 1px;
   padding: 0;
   display: inline-block;
   position: relative;
@@ -1229,5 +1229,33 @@ span.flatpickr-weekday {
     .flatpickr-months::after {
       @include vertical-divider;
     }
+  }
+}
+
+.flatpickr-calendar:not(.multiMonth) {
+  .flatpickr-months {
+    justify-content: center;
+    align-items: center;
+    gap: var(--kd-density-page-section-gap-m, 16px);
+  }
+
+  .flatpickr-months .flatpickr-month {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  .flatpickr-current-month {
+    position: static;
+    width: auto;
+  }
+
+  // Negative margin cancels the hit-area padding so the visible icon-to-text gap equals the token.
+  .flatpickr-months .flatpickr-prev-month,
+  .flatpickr-months .flatpickr-next-month {
+    position: static;
+    height: auto;
+    padding: 8px;
+    margin: -8px;
+    display: flex;
   }
 }

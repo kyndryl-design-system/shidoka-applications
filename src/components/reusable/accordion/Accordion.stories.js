@@ -16,6 +16,7 @@ export default {
   title: 'Components/Layout & Structure/Accordion',
   component: 'kyn-accordion',
   subcomponents: { 'kyn-accordion-item': 'kyn-accordion-item' },
+  parameters: { density: true },
 };
 
 const args = {
@@ -76,6 +77,14 @@ export const Accordion = {
       </kyn-accordion>
     `;
   },
+};
+
+export const AccordionWithNumbers = {
+  args: {
+    ...args,
+    showNumbers: true,
+  },
+  render: Accordion.render,
 };
 
 export const AccordionWithIcons = {

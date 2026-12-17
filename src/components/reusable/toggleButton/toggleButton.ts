@@ -43,7 +43,7 @@ export class ToggleButton extends FormMixin(LitElement) {
   @property({ type: Boolean, reflect: true })
   accessor readonly = false;
 
-  /** Reverse UI element order, label on the left. */
+  /** Reverse the order of the switch and its value text. */
   @property({ type: Boolean })
   accessor reverse = false;
 

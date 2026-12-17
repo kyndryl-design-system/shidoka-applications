@@ -12,6 +12,7 @@ import { SwiperConfig } from '../../common/helpers/swiper';
 
 export default {
   title: 'Patterns/Carousel',
+  parameters: { density: true },
   decorators: [
     (story) =>
       html`

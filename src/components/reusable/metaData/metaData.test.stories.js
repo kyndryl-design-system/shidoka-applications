@@ -7,6 +7,7 @@ export default {
   component: 'kyn-meta-data',
   tags: ['!autodocs'],
   parameters: {
+    density: true,
     docs: { disable: true },
     controls: { disable: true },
   },

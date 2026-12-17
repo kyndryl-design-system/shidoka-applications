@@ -11,6 +11,7 @@ import checkmarkIcon from '@kyndryl-design-system/shidoka-icons/svg/monochrome/1
 export default {
   title: 'Components/Form Inputs/Multi Input Field',
   component: 'kyn-multi-input-field',
+  parameters: { density: true },
   argTypes: {
     inputType: { control: 'select', options: ['email', 'default'] },
     autoSuggestionDisabled: { control: 'boolean' },

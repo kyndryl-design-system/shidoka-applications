@@ -13,6 +13,7 @@ import smCube from '@kyndryl-design-system/shidoka-icons/svg/monochrome/24/cube.
 export default {
   title: 'Components/Overlays & Floating UI/Popover',
   component: 'kyn-popover',
+  parameters: { density: true },
   argTypes: {
     size: { control: 'select', options: ['mini', 'narrow', 'wide'] },
     top: { control: 'text' },

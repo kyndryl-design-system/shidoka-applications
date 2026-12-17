@@ -9,6 +9,7 @@ import infoIcon from '@kyndryl-design-system/shidoka-icons/svg/monochrome/16/inf
 export default {
   title: 'Components/Form Inputs/Toggle Button',
   component: 'kyn-toggle-button',
+  parameters: { density: true },
   argTypes: {
     ...ValidationArgs,
   },

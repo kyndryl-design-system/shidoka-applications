@@ -12,6 +12,7 @@ import '../accordion';
 export default {
   title: 'Components/Form Inputs/Date Range Picker',
   component: 'kyn-date-range-picker',
+  parameters: { density: true },
   argTypes: {
     locale: { control: { type: 'text' } },
     dateRangePickerDisabled: { control: { type: 'boolean' } },

@@ -11,6 +11,7 @@ export default {
   component: 'kyn-state-indicator',
   tags: ['!autodocs'],
   parameters: {
+    density: true,
     docs: { disable: true },
     controls: { disable: true },
   },

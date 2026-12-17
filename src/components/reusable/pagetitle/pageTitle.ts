@@ -18,7 +18,7 @@ const TITLE_MAX_LENGTH = 35;
  * Page Title
  *
  * If the contextual variant is used to trigger navigation, consider using anchor elements instead, as buttons do not convey destination information to assistive technology users.
- * @slot icon - Slot for icon. Use a duotone icon up to 56px for `type="primary"`, or a monotone icon sized to match smaller types.
+ * @slot icon - Slot for icon. Use a duotone icon up to 48px for `type="primary"`, or a monotone icon sized to match smaller types.
  * @slot unnamed - Slot for `kyn-pagetitle-option` elements when using the contextual variant.
  * @fires on-change - Fired when a contextual dropdown item is selected. Detail: `{ value: string, text: string }`.
  */

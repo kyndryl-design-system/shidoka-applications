@@ -10,6 +10,7 @@ export default {
   parameters: {
     docs: { disable: true },
     controls: { disable: true },
+    density: true,
   },
 };
 

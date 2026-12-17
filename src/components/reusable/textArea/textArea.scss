@@ -3,6 +3,10 @@
 @use '@kyndryl-design-system/shidoka-foundation/scss/mixins/typography.scss';
 @use '../../../common/scss/gradients.scss' as gradient;
 
+.label-text {
+  margin-bottom: var(--kd-density-xs, 8px);
+}
+
 :host {
   display: inline-block;
 }
@@ -17,7 +21,7 @@ textarea {
   border-style: solid;
   border-radius: 4px;
   margin: 0;
-  padding: 16px;
+  padding: var(--kd-density-page-section-gap-m, 16px);
 
   .ai-connected & {
     &:not([disabled]):hover {
@@ -40,4 +44,18 @@ textarea {
   textarea {
     resize: none;
   }
+}
+
+.caption-error-count {
+  gap: var(--kd-density-xs, 8px);
+}
+
+.caption,
+.error,
+.warn {
+  margin-top: var(--kd-density-xs, 8px);
+}
+
+.error span svg {
+  margin-right: var(--kd-density-xxs, 4px);
 }

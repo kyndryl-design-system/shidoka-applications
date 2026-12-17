@@ -278,6 +278,9 @@ export const WithFlyouts = {
 
 export const WithNotificationPanel = {
   args,
+  parameters: {
+    density: true,
+  },
   render: (args) => html`
     <style>
       .notification-review-link [slot='icon'] svg {
