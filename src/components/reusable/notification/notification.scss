@@ -15,6 +15,10 @@
 }
 
 // change card backgound and outline as per types
+kyn-card::part(card-wrapper) {
+  padding: var(--kd-density-m, 16px);
+}
+
 kyn-card.notification-inline::part(card-wrapper) {
   outline: none;
   border: none;
@@ -115,6 +119,7 @@ kyn-link::part(link) {
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
+    gap: var(--kd-density-xs, 8px);
   }
 
   &-title {
@@ -134,7 +139,7 @@ kyn-link::part(link) {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding-top: 10px;
+    padding-top: var(--kd-density-xs, 8px);
   }
 
   &-state-icon {
@@ -149,18 +154,12 @@ kyn-link::part(link) {
       span {
         color: var(--kd-color-icon-primary);
       }
-      position: absolute;
-      top: 5px;
-      right: 5px;
     }
   }
 }
 
-.notification-no-description {
-  .notification-toast-close-btn {
-    top: 50%;
-    transform: translateY(-50%);
-  }
+.notification-toast.notification-no-description .notification-title-wrap {
+  align-items: center;
 }
 
 .notification-inline.notification-default,
@@ -180,6 +179,8 @@ kyn-link::part(link) {
 .notification-toast .notification-head {
   display: flex;
   align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .notification-inline .notification-state-icon,
@@ -191,10 +192,6 @@ kyn-link::part(link) {
 
 .notification-toast .notification-title-wrap {
   align-items: flex-start;
-}
-
-.notification-toast .notification-title {
-  padding-right: 20px;
 }
 
 .notification-toast .notification-state-icon {
@@ -209,7 +206,7 @@ kyn-link::part(link) {
 
 .notification-description {
   @include typography.type-ui-03;
-  margin-top: 8px;
+  margin-top: var(--kd-density-xxs, 4px);
   color: var(--kd-color-text-level-primary);
   font-weight: var(--kd-font-weight-regular);
   line-height: 16px;
@@ -217,13 +214,13 @@ kyn-link::part(link) {
 
 .notification-inline .notification-description,
 .notification-toast .notification-description {
-  padding-top: 11px;
+  padding-top: 7px;
   padding-left: 24px;
 }
 
 .notification-inline.notification-default .notification-description,
 .notification-toast.notification-default .notification-description {
-  padding-top: 11px;
+  padding-top: 7px;
   padding-left: 24px;
   color: var(--kd-color-text-level-primary);
 }

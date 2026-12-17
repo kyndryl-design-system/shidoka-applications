@@ -54,6 +54,7 @@ const meta: Meta = {
     'kyn-table-legend-item': 'kyn-table-legend-item',
     'kyn-empty-tr': 'kyn-empty-tr',
   },
+  parameters: { density: true },
 };
 
 export default meta;

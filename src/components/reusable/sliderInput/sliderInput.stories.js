@@ -7,6 +7,7 @@ import { ValidationArgs } from '../../../common/helpers/helpers';
 export default {
   title: 'Components/Form Inputs/Slider Input',
   component: 'kyn-slider-input',
+  parameters: { density: true },
   argTypes: {
     value: {
       control: { type: 'number' },

@@ -7,6 +7,7 @@ import { ValidationArgs } from '../../../common/helpers/helpers';
 export default {
   title: 'Components/Form Inputs/Text Area',
   component: 'kyn-text-area',
+  parameters: { density: true },
   argTypes: {
     minLength: {
       control: { type: 'number' },

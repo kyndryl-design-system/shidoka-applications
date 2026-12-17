@@ -7,6 +7,7 @@ export default {
   component: 'kyn-number-input',
   tags: ['!autodocs', '!dev'],
   parameters: {
+    density: true,
     docs: { disable: true },
     controls: { disable: true },
   },

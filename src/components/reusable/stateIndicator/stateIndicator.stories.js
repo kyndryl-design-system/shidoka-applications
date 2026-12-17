@@ -39,6 +39,7 @@ export default {
     },
   },
   parameters: {
+    density: true,
     docs: {
       description: {
         component:

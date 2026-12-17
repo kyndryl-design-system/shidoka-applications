@@ -6,6 +6,7 @@ import './index';
 export default {
   title: 'Components/Form Inputs/Color Input',
   component: 'kyn-color-input',
+  parameters: { density: true },
   argTypes: {
     ...ValidationArgs,
   },

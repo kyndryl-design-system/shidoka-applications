@@ -25,6 +25,7 @@ export default {
   title: 'Components/Form Inputs/Number Input',
   component: 'kyn-number-input',
   parameters: {
+    density: true,
     docs: {
       description: {
         component:
