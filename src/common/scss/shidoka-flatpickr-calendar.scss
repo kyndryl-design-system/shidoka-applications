@@ -1231,3 +1231,31 @@ span.flatpickr-weekday {
     }
   }
 }
+
+.flatpickr-calendar:not(.multiMonth) {
+  .flatpickr-months {
+    justify-content: center;
+    align-items: center;
+    gap: var(--kd-density-page-section-gap-m, 16px);
+  }
+
+  .flatpickr-months .flatpickr-month {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  .flatpickr-current-month {
+    position: static;
+    width: auto;
+  }
+
+  // Negative margin cancels the hit-area padding so the visible icon-to-text gap equals the token.
+  .flatpickr-months .flatpickr-prev-month,
+  .flatpickr-months .flatpickr-next-month {
+    position: static;
+    height: auto;
+    padding: 8px;
+    margin: -8px;
+    display: flex;
+  }
+}

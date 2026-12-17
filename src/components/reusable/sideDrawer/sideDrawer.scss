@@ -97,7 +97,8 @@ form {
 }
 
 .body {
-  margin: 0 var(--kd-density-dashboard-section-gap, 32px);
+  margin: 0 var(--kd-density-dashboard-section-gap, 32px)
+    var(--kd-density-dashboard-section-gap, 32px);
   padding: 0;
   flex-grow: 1;
   min-height: 0;
@@ -146,7 +147,6 @@ form {
   position: sticky;
   bottom: 0px;
   z-index: 1;
-  margin-top: 32px;
   background-color: var(--kd-color-background-container-overlay-footer);
   padding: 24px var(--kd-spacing-32) 24px;
   border-top: 1px solid var(--kd-color-border-variants-light);
@@ -229,6 +229,10 @@ dialog.ai-connected {
   @include elevation.shadow(3, true);
   background: var(--kd-color-background-container-ai-default);
   @extend .gradient-bkg;
+}
+
+dialog.ai-connected .header-label-title {
+  margin-right: var(--kd-density-xs, 8px);
 }
 
 /* ===== Resizable drag handle (shared with kyn-divider drag-handle variant) ===== */
