@@ -36,11 +36,17 @@ export const SideDrawer = {
             border-radius: 8px;
             padding: var(--kd-density-m, 16px);
 
+            & .filter-search {
+              display: flex;
+              align-items: center;
+              gap: 16px;
+            }
+
             & .right {
               margin-left: auto;
               display: flex;
               align-items: center;
-              gap: var(--kd-density-xs, 8px);
+              gap: 8px;
             }
           }
         }
@@ -48,82 +54,84 @@ export const SideDrawer = {
 
       <div class="search-action-bar">
         <div class="bar kd-elevation--level-1">
-          <kyn-search size="sm"></kyn-search>
+          <div class="filter-search">
+            <kyn-search size="sm"></kyn-search>
 
-          <kyn-side-drawer
-            size="sm"
-            titleText="Filter"
-            submitBtnText="Apply (#)"
-            hideCancelButton
-          >
-            <kyn-button
-              slot="anchor"
-              kind="ghost"
-              size="small"
-              iconPosition="left"
+            <kyn-side-drawer
+              size="sm"
+              titleText="Filter"
+              submitBtnText="Apply (#)"
+              hideCancelButton
             >
-              <span id="filterAnchorIcon" slot="icon">
-                ${unsafeSVG(filterIcon)}
-              </span>
-              <span class="filter-text">Filter</span>
-            </kyn-button>
+              <kyn-button
+                slot="anchor"
+                kind="ghost"
+                size="small"
+                iconPosition="left"
+              >
+                <span id="filterAnchorIcon" slot="icon">
+                  ${unsafeSVG(filterIcon)}
+                </span>
+                <span class="filter-text">Filter</span>
+              </kyn-button>
 
-            <kyn-accordion compact>
-              <kyn-accordion-item opened>
-                <span slot="icon">${unsafeSVG(filterIcon)}</span>
-                <span slot="title"> Results (#) </span>
+              <kyn-accordion compact>
+                <kyn-accordion-item opened>
+                  <span slot="icon">${unsafeSVG(filterIcon)}</span>
+                  <span slot="title"> Results (#) </span>
 
-                <div slot="body">
-                  <kyn-tag-group filter limitTags>
-                    <kyn-tag label="Tag 1" tagColor="spruce"></kyn-tag>
-                    <kyn-tag label="Tag 2" tagColor="spruce"></kyn-tag>
-                    <kyn-tag label="Clear All" tagColor="default"></kyn-tag>
-                  </kyn-tag-group>
+                  <div slot="body">
+                    <kyn-tag-group filter limitTags>
+                      <kyn-tag label="Tag 1" tagColor="spruce"></kyn-tag>
+                      <kyn-tag label="Tag 2" tagColor="spruce"></kyn-tag>
+                      <kyn-tag label="Clear All" tagColor="default"></kyn-tag>
+                    </kyn-tag-group>
 
-                  <kyn-search class="kd-spacing--margin-top-16"></kyn-search>
-                </div>
-              </kyn-accordion-item>
+                    <kyn-search class="kd-spacing--margin-top-16"></kyn-search>
+                  </div>
+                </kyn-accordion-item>
 
-              <kyn-accordion-item>
-                <span slot="icon">${unsafeSVG(circleDashIcon)}</span>
-                <span slot="title"> Filter 1 </span>
+                <kyn-accordion-item>
+                  <span slot="icon">${unsafeSVG(circleDashIcon)}</span>
+                  <span slot="title"> Filter 1 </span>
 
-                <div slot="body">
-                  <kyn-checkbox-group
-                    name="filter1"
-                    hideLegend
-                    selectAll
-                    limitCheckboxes
-                    .value=${['1']}
-                  >
-                    <span slot="label">Filter 1</span>
+                  <div slot="body">
+                    <kyn-checkbox-group
+                      name="filter1"
+                      hideLegend
+                      selectAll
+                      limitCheckboxes
+                      .value=${['1']}
+                    >
+                      <span slot="label">Filter 1</span>
 
-                    <kyn-checkbox value="1"> Option 1 </kyn-checkbox>
-                    <kyn-checkbox value="2"> Option 2 </kyn-checkbox>
-                  </kyn-checkbox-group>
-                </div>
-              </kyn-accordion-item>
+                      <kyn-checkbox value="1"> Option 1 </kyn-checkbox>
+                      <kyn-checkbox value="2"> Option 2 </kyn-checkbox>
+                    </kyn-checkbox-group>
+                  </div>
+                </kyn-accordion-item>
 
-              <kyn-accordion-item>
-                <span slot="icon">${unsafeSVG(circleDashIcon)}</span>
-                <span slot="title"> Filter 2 </span>
+                <kyn-accordion-item>
+                  <span slot="icon">${unsafeSVG(circleDashIcon)}</span>
+                  <span slot="title"> Filter 2 </span>
 
-                <div slot="body">
-                  <kyn-checkbox-group
-                    name="filter2"
-                    hideLegend
-                    selectAll
-                    limitCheckboxes
-                  >
-                    <span slot="label">Filter 1</span>
+                  <div slot="body">
+                    <kyn-checkbox-group
+                      name="filter2"
+                      hideLegend
+                      selectAll
+                      limitCheckboxes
+                    >
+                      <span slot="label">Filter 1</span>
 
-                    <kyn-checkbox value="1"> Option 1 </kyn-checkbox>
-                    <kyn-checkbox value="2"> Option 2 </kyn-checkbox>
-                  </kyn-checkbox-group>
-                </div>
-              </kyn-accordion-item>
-            </kyn-accordion>
-          </kyn-side-drawer>
+                      <kyn-checkbox value="1"> Option 1 </kyn-checkbox>
+                      <kyn-checkbox value="2"> Option 2 </kyn-checkbox>
+                    </kyn-checkbox-group>
+                  </div>
+                </kyn-accordion-item>
+              </kyn-accordion>
+            </kyn-side-drawer>
+          </div>
 
           <div class="right">
             <kyn-button kind="secondary" size="small"> Button </kyn-button>
@@ -158,7 +166,7 @@ export const Inline = {
               margin-left: auto;
               display: flex;
               align-items: center;
-              gap: var(--kd-density-xs, 8px);
+              gap: 8px;
             }
           }
         }
@@ -357,11 +365,17 @@ export const FunctionalExample = {
             border-radius: 8px;
             padding: var(--kd-density-m, 16px);
 
+            & .filter-search {
+              display: flex;
+              align-items: center;
+              gap: 16px;
+            }
+
             & .right {
               margin-left: auto;
               display: flex;
               align-items: center;
-              gap: var(--kd-density-xs, 8px);
+              gap: 8px;
             }
           }
         }
@@ -369,143 +383,145 @@ export const FunctionalExample = {
 
       <div class="search-action-bar">
         <div class="bar kd-elevation--level-1">
-          <kyn-search
-            size="sm"
-            .value=${searchValue || ''}
-            @on-input=${handleTopSearchInput}
-          ></kyn-search>
+          <div class="filter-search">
+            <kyn-search
+              size="sm"
+              .value=${searchValue || ''}
+              @on-input=${handleTopSearchInput}
+            ></kyn-search>
 
-          <kyn-side-drawer
-            size="sm"
-            titleText="Filter"
-            submitBtnText=${`Apply (${total})`}
-            hideCancelButton
-          >
-            <kyn-button
-              slot="anchor"
-              kind="ghost"
-              size="small"
-              iconPosition="left"
+            <kyn-side-drawer
+              size="sm"
+              titleText="Filter"
+              submitBtnText=${`Apply (${total})`}
+              hideCancelButton
             >
-              <span id="filterAnchorIconDynamic" slot="icon">
-                ${currentFilterIcon}
-              </span>
-              <span class="filter-text">Filter</span>
-            </kyn-button>
+              <kyn-button
+                slot="anchor"
+                kind="ghost"
+                size="small"
+                iconPosition="left"
+              >
+                <span id="filterAnchorIconDynamic" slot="icon">
+                  ${currentFilterIcon}
+                </span>
+                <span class="filter-text">Filter</span>
+              </kyn-button>
 
-            <kyn-accordion compact>
-              <kyn-accordion-item opened>
-                <span slot="icon">${unsafeSVG(filterIcon)}</span>
-                <span slot="title"> Results (${total}) </span>
+              <kyn-accordion compact>
+                <kyn-accordion-item opened>
+                  <span slot="icon">${unsafeSVG(filterIcon)}</span>
+                  <span slot="title"> Results (${total}) </span>
 
-                <div slot="body">
-                  <kyn-tag-group filter ?limitTags=${args.limitTags}>
-                    ${Array.isArray(filter1Value)
-                      ? filter1Value.map(
-                          (v) => html`
+                  <div slot="body">
+                    <kyn-tag-group filter ?limitTags=${args.limitTags}>
+                      ${Array.isArray(filter1Value)
+                        ? filter1Value.map(
+                            (v) => html`
+                              <kyn-tag
+                                filter
+                                label=${`Filter 1: Option ${v}`}
+                                tagColor="spruce"
+                                @on-close=${() => handleFilter1OptionClear(v)}
+                              ></kyn-tag>
+                            `
+                          )
+                        : null}
+                      ${Array.isArray(filter2Value)
+                        ? filter2Value.map(
+                            (v) => html`
+                              <kyn-tag
+                                filter
+                                label=${`Filter 2: Option ${v}`}
+                                tagColor="spruce"
+                                @on-close=${() => handleFilter2OptionClear(v)}
+                              ></kyn-tag>
+                            `
+                          )
+                        : null}
+                      ${showClearAll
+                        ? html`
                             <kyn-tag
                               filter
-                              label=${`Filter 1: Option ${v}`}
-                              tagColor="spruce"
-                              @on-close=${() => handleFilter1OptionClear(v)}
+                              label="Clear All"
+                              tagColor="default"
+                              persistentTag
+                              @on-close=${handleClearAllClick}
                             ></kyn-tag>
                           `
-                        )
-                      : null}
-                    ${Array.isArray(filter2Value)
-                      ? filter2Value.map(
-                          (v) => html`
-                            <kyn-tag
-                              filter
-                              label=${`Filter 2: Option ${v}`}
-                              tagColor="spruce"
-                              @on-close=${() => handleFilter2OptionClear(v)}
-                            ></kyn-tag>
-                          `
-                        )
-                      : null}
-                    ${showClearAll
-                      ? html`
-                          <kyn-tag
-                            filter
-                            label="Clear All"
-                            tagColor="default"
-                            persistentTag
-                            @on-close=${handleClearAllClick}
-                          ></kyn-tag>
-                        `
-                      : null}
-                  </kyn-tag-group>
+                        : null}
+                    </kyn-tag-group>
 
-                  <kyn-search
-                    class="kd-spacing--margin-top-16"
-                    size="sm"
-                    .value=${filterSearchTerm || ''}
-                    @on-input=${handleFilterSearchInput}
-                  ></kyn-search>
-                </div>
-              </kyn-accordion-item>
+                    <kyn-search
+                      class="kd-spacing--margin-top-16"
+                      size="sm"
+                      .value=${filterSearchTerm || ''}
+                      @on-input=${handleFilterSearchInput}
+                    ></kyn-search>
+                  </div>
+                </kyn-accordion-item>
 
-              ${showFilter1
-                ? html`
-                    <kyn-accordion-item>
-                      <span slot="icon">${unsafeSVG(circleDashIcon)}</span>
-                      <span slot="title"> Filter 1 </span>
+                ${showFilter1
+                  ? html`
+                      <kyn-accordion-item>
+                        <span slot="icon">${unsafeSVG(circleDashIcon)}</span>
+                        <span slot="title"> Filter 1 </span>
 
-                      <div slot="body">
-                        <kyn-checkbox-group
-                          name="filter1"
-                          hideLegend
-                          selectAll
-                          limitCheckboxes
-                          .value=${filter1Value}
-                          @on-checkbox-group-change=${handleFilter1Change}
-                        >
-                          <span slot="label">Filter 1</span>
+                        <div slot="body">
+                          <kyn-checkbox-group
+                            name="filter1"
+                            hideLegend
+                            selectAll
+                            limitCheckboxes
+                            .value=${filter1Value}
+                            @on-checkbox-group-change=${handleFilter1Change}
+                          >
+                            <span slot="label">Filter 1</span>
 
-                          ${visibleFilter1Options.map(
-                            (opt) => html`
-                              <kyn-checkbox value=${opt.value}>
-                                ${opt.label}
-                              </kyn-checkbox>
-                            `
-                          )}
-                        </kyn-checkbox-group>
-                      </div>
-                    </kyn-accordion-item>
-                  `
-                : null}
-              ${showFilter2
-                ? html`
-                    <kyn-accordion-item>
-                      <span slot="icon">${unsafeSVG(circleDashIcon)}</span>
-                      <span slot="title"> Filter 2 </span>
+                            ${visibleFilter1Options.map(
+                              (opt) => html`
+                                <kyn-checkbox value=${opt.value}>
+                                  ${opt.label}
+                                </kyn-checkbox>
+                              `
+                            )}
+                          </kyn-checkbox-group>
+                        </div>
+                      </kyn-accordion-item>
+                    `
+                  : null}
+                ${showFilter2
+                  ? html`
+                      <kyn-accordion-item>
+                        <span slot="icon">${unsafeSVG(circleDashIcon)}</span>
+                        <span slot="title"> Filter 2 </span>
 
-                      <div slot="body">
-                        <kyn-checkbox-group
-                          name="filter2"
-                          hideLegend
-                          selectAll
-                          limitCheckboxes
-                          .value=${filter2Value}
-                          @on-checkbox-group-change=${handleFilter2Change}
-                        >
-                          <span slot="label">Filter 2</span>
+                        <div slot="body">
+                          <kyn-checkbox-group
+                            name="filter2"
+                            hideLegend
+                            selectAll
+                            limitCheckboxes
+                            .value=${filter2Value}
+                            @on-checkbox-group-change=${handleFilter2Change}
+                          >
+                            <span slot="label">Filter 2</span>
 
-                          ${visibleFilter2Options.map(
-                            (opt) => html`
-                              <kyn-checkbox value=${opt.value}>
-                                ${opt.label}
-                              </kyn-checkbox>
-                            `
-                          )}
-                        </kyn-checkbox-group>
-                      </div>
-                    </kyn-accordion-item>
-                  `
-                : null}
-            </kyn-accordion>
-          </kyn-side-drawer>
+                            ${visibleFilter2Options.map(
+                              (opt) => html`
+                                <kyn-checkbox value=${opt.value}>
+                                  ${opt.label}
+                                </kyn-checkbox>
+                              `
+                            )}
+                          </kyn-checkbox-group>
+                        </div>
+                      </kyn-accordion-item>
+                    `
+                  : null}
+              </kyn-accordion>
+            </kyn-side-drawer>
+          </div>
 
           <div class="right">
             <kyn-button kind="secondary" size="small"> Button </kyn-button>
