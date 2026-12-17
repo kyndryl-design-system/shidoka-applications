@@ -39,7 +39,7 @@ export const Default = {
           display: flex;
           flex-direction: column;
           align-items: flex-start;
-          gap: var(--kd-density-m, 16px);
+          gap: 16px;
           align-self: stretch;
         }
 
