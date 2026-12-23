@@ -53,6 +53,7 @@ export default {
     },
   },
   parameters: {
+    density: true,
     a11y: {
       config: {
         rules: [
