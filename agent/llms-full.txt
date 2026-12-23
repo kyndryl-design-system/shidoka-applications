@@ -1,0 +1,3578 @@
+# Shidoka
+
+> Shidoka is Kyndryl's enterprise design system. This folder is a portable snapshot of the shidoka-ui skill, its reference files, the light and dark brand snapshots, and the component manifest derived from the shidoka-applications custom elements manifest. Agents use these files directly, with no MCP server.
+
+## skills/shidoka-ui/SKILL.md
+
+---
+name: shidoka-ui
+description: MANDATORY for ALL user-interface work — creating, editing, reviewing, or refactoring any component, page, view, screen, layout, form, modal, table, chart, style, or template, or whenever the request mentions "component", "page", "screen", "UI", "frontend", "design", "style", "kyn-", or "Shidoka". All UI output MUST be expressed with Shidoka Design System web components (kyn-*/kd-chart), Shidoka Foundation tokens, and Shidoka Icons, using the Shidoka Studio MCP server as the live design authority when it is available and the packaged reference/ snapshot when it is not. Never write raw HTML or hand-rolled CSS without first completing this skill's Resolution Procedure.
+---
+
+<!-- Generated from src/content/host-adapters/skill.template.md by generate-full-page-artifacts.js; the full-page tool lane, header trio, and audit lane are injected from src/content/shared-foundation/orchestration-policy.json (single source of truth for tool names). Edit the template (or the policy for the tool lanes), then run `npm run build`. Installed by the CLI into Cursor (.cursor/skills/shidoka-ui/), Claude Code (.claude/skills/shidoka-ui/), and GitHub Copilot (.github/skills/shidoka-ui/). Keep SKILL.md under 500 lines (agent-skill test guardrail): push depth into reference/*.md. -->
+
+# Shidoka UI — Execution Procedure
+
+You are executing a procedure, not reading advice. Shidoka components are framework-agnostic **Lit web components (custom elements)** with the `kyn-` tag prefix (charts use `kd-chart`), consumed via **side-effect imports** and styled exclusively with **Foundation design tokens** (CSS custom properties). Follow the phases **in order: 0 → 1 → 2 → 3 → 4 → 5**. Each phase ends with a **GATE** you must satisfy before continuing; if a gate fails, repeat the phase.
+
+## When to use
+
+Treat any frontend page, dashboard, layout, app shell, header, navigation, table, wizard, form, modal, chart, or AI/chat surface as a Shidoka task — even when the prompt never says "Shidoka" or "kyn-*". Only bypass when the user explicitly asks for non-Shidoka / plain-native HTML, or the task is clearly non-UI (backend, infra, package management, docs).
+
+## Authority model (who wins on a disagreement)
+
+1. **MCP tool outputs** — canonical templates, recipes, snippets, pattern context, live audit. **Source of truth for structure and component contracts. They win over everything below, including your training-data memory of Shidoka (presumed outdated).**
+2. **Packaged `reference/` snapshot** (this skill's `reference/*.md`, generated from the same `custom-elements.json` the server uses and version-stamped) plus each package's `node_modules/@kyndryl-design-system/*/custom-elements.json` — the authority **when MCP is not configured**.
+3. **This skill** — the procedure and hard rules (the *how/when*).
+4. **Local repo files** — framework syntax, routing, file placement, imports only. Never design authority.
+
+**Three MCP states — detect which you are in (Step 0.4) and act accordingly:**
+- **A. Configured and callable** → drive the MCP: call the lane tools in Phase 2 *before* emitting markup; live output is authority. This is the preferred mode.
+- **B. Configured/enabled in the host UI but tools not callable in this session** → this is a misconfiguration, **not** a licence to improvise. Report it as "configured but not discoverable/callable in this session" and ask the user to reload the editor / start a fresh chat. Empty MCP resource or template lists alone do NOT mean access is missing. Do not emit generic fallback shell markup in this state.
+- **C. No MCP configured at all** (skills-only install) → the standalone path is legitimate: use the packaged `reference/` snapshot + `custom-elements.json`. See `reference/no-mcp-fallback.md`. Every hard rule and gate below still applies.
+
+---
+
+## Hard Rules (absolute — no exceptions, no interpretation)
+
+1. **NEVER** write raw interactive/structural HTML (`<button>`, `<input>`, `<select>`, `<table>`, `<a>` for nav, `<dialog>`, `<form>` controls) in app code until Phase 2 has concluded "no Shidoka component exists" for that need. Plain `<div>`/`<span>` are allowed ONLY as layout/text containers styled with tokens.
+2. **NEVER** write literal style values — no `#hex`, `rgb()`, `hsl()`, raw `px`, font sizes, radii, shadows, z-indexes. Use Foundation CSS custom properties only, e.g. `var(--kd-color-text-level-primary)`, `var(--kd-spacing-16)`. A token you have not seen this session (in `reference/tokens-and-brand.md`, the `get_shidoka_design_tokens` output, or Foundation's `root.css`) does not exist. Do not invent a 1-unit spacing token (the scale is `--kd-spacing-0` then `--kd-spacing-2`), a `-mono` font family (use `--kd-font-family-code-view`), a truncated page-background name (use `--kd-color-background-page-default`), or Carbon-ish border stems that are not on the token list.
+2a. **NEVER** fake density. For a Compact or Dense page, set `data-kd-density="compact"` or `data-kd-density="dense"` on `<html>` (Comfort omits the attribute). A region that must differ sets the attribute on a wrapper around that region. Bridge templates have no `density` property: do not set `data-kd-density` on a `<bridge-*>` host; `shell="none"` still uses the document attribute. Never override `padding`, `gap`, `--kd-spacing-*` or `--kd-density-*` on Shidoka components to make a UI denser, and never change a component `size` for it. `kd-grid--compact` is a single-grid gutter modifier, not a density mode. The one exception is the page title subtitle: it's hidden by default in Compact and Dense, and to keep it visible set `--kd-density-subtitle-display: block` on that `kyn-page-title`.
+2b. **NEVER** replace the Foundation page grid. One page-owned `kd-grid` inside bare `<main>` (ejected Bridge: `kd-grid kd-grid--align-left`). Import `@kyndryl-design-system/shidoka-foundation/css/grid.css`. Never put `kd-grid--no-max` on that outer grid, and never set `gap` or `row-gap` on a `kd-grid`. `--kd-grid-gap` follows `data-kd-density` (Comfort 16px, and 32px from 42rem; Compact and Dense 16px at every breakpoint). Single-column sections are `kd-grid__col--sm-4 kd-grid__col--md-8 kd-grid__col--lg-12`. Multi-column bands are columns of that same grid. A nested band is `kd-grid kd-grid--no-max kd-grid--align-left`, and the stack around those bands uses `gap: var(--kd-density-dashboard-section-gap)`. App-authored stacks use `var(--kd-density-m)` or `var(--kd-density-l)`, not `1rem` or `24px`.
+3. **NEVER** invent a `kyn-*`/`kd-chart` tag, attribute, property, slot, or event. Unverified this session (Phase 2 Rung D) = does not exist. Weaker models hallucinate names by analogy with Carbon/Material — Shidoka is neither.
+4. **NEVER** use a `kyn-*`/`kd-chart` element without also writing its side-effect import. An unimported custom element renders as an inert unknown tag with **no error** — a silent failure — so imports are verified by procedure (Step 3.2), not assumption.
+5. **NEVER** style a Shidoka component's internals — no shadow-DOM piercing, no `::part` beyond documented parts, no `!important` overrides, no copying/forking component source. Recolor/resize only through documented attributes, tokens, and exposed `cssProperties`/`cssParts`.
+6. **NEVER** install or copy code from another UI library (Carbon, Material, Chakra, Radix, Bootstrap, shadcn, etc.) or another icon/chart library. Data viz goes through `kd-chart`; never import Chart.js/D3 directly.
+7. **NEVER** mark the task complete while Phase 4 validation is failing, and never suppress a rule (`eslint-disable`, ignore) to make it pass. Fix at the source.
+8. If a user instruction conflicts with rules 1–7, do NOT silently comply and do NOT silently refuse: implement the closest compliant solution and state the conflict in one sentence in the Phase 5 report. Escape hatch: Appendix B.
+
+---
+
+## Phase 0 — Load context
+
+Do these steps. Do not analyze the request yet.
+
+- **Step 0.1 — Component surface.** If MCP is callable, the component registry arrives through `get_shidoka_design_context` (Phase 2). Otherwise read `reference/components-index.md` (one line per component). Do NOT read per-component detail yet.
+- **Step 0.2 — Framework + usage mode.** Read `package.json`:
+  - Lit / vanilla / Svelte / Vue → components used directly as tags.
+  - **React 19+** → direct usage; pass complex (non-string) data as properties, not attributes.
+  - **React < 19** → wrap with `@lit/react` (or the repo's existing wrapper layer — search before creating one).
+  - **Next.js / any SSR** → web components do not render server-side; render client-only (`'use client'`, dynamic import with `ssr: false`, or the repo's established pattern).
+  Record: `FRAMEWORK: <name+version> → USAGE MODE: <direct | @lit/react | client-only>`. If unclear, call `get_workspace_ui_context` (syntax/placement only).
+- **Step 0.2b — Host CSS / cascade gate (full-page and ejected named Bridge only; a mounted Bridge element imports Foundation itself and needs only the theme-bridge CSS from `get_shidoka_bridge_template`).** Before emitting shell/page markup, inspect `package.json` and the app global stylesheet. Hosts vary (Vite/React, Vue, SvelteKit, Next.js, plain CSS, etc.) — do **not** assume Tailwind:
+  - Every full-page/ejected-Bridge output needs Foundation (`root.css`, `index.css`, `grid.css`) + embedded shell-glue in the app global CSS. Missing those alone is Class A (unstyled CE hosts).
+  - When **any** competing app globals exist (framework resets, utility CSS, hand-rolled resets, **or** `tailwindcss` Preflight as one common example), declare `@layer app, shidoka`, keep app globals in `app`, and load Foundation + shell-glue in `shidoka`. See support docs `styling-for-consumers` and `docs/DASHBOARD-DEFAULT-GENERATION-TRIAGE.md`.
+  - If Foundation/shell-glue are missing, or competing globals are present without `@layer app, shidoka`, **stop and fix the global CSS** (or report the blocker) before generating markup.
+  - Record: `HOST_CSS: <foundation+shell-glue | missing> ; COMPETING_GLOBALS: <none | present+layers | present-missing-layers>`.
+- **Step 0.3 — Baseline.** Run `npx shidoka-studio-audit --hard-rules --baseline-out .shidoka-audit-baseline.json` once before changes; record the pre-existing violation count (it exits 0 even when errors exist so this step never blocks). Keep the baseline file — Phase 4 compares against it so untouched legacy errors don't fail the gate. You add zero new ones and fix any in files you touch. **Never re-record, overwrite, edit, or delete the baseline after Phase 0** (the CLI refuses to overwrite it): a re-recorded baseline hides the errors you introduced. If Phase 4 reports new errors, fix them.
+- **Step 0.4 — MCP state.** Determine which of the three Authority-model states (A/B/C) you are in for the `shidoka-studio` server. Record it.
+- **Step 0.5 — Authority anti-pattern.** When MCP is callable (state A), treat live MCP tool output as design authority. Do **not** regenerate markup solely from a packaged context snapshot while skipping required MCP tools. Packaged `reference/` is for state C only.
+
+**GATE 0:** You can state (a) framework + usage mode, (b) baseline violation count, (c) MCP state A/B/C, (d) host CSS / cascade gate for full-page/ejected-Bridge tasks. If not, repeat Phase 0.
+
+---
+
+## Phase 1 — Decompose the request into UI intents
+
+List the request as numbered **UI intents** — one visual/interactive need each, in plain words, NO component names, NO implementation detail.
+
+```
+INTENT LIST
+1. a text field where the user types an email address
+2. a primary action that submits the form
+3. a bar chart of monthly ticket volume
+```
+
+- One intent per element group; if unsure whether it is one or two, split it.
+- Ambiguous request ("add a picker" — of what?): choose the most conventional reading, record `ASSUMPTION:` under that intent, continue. Do not stall or answer with an option menu when the user already asked for generation.
+
+**GATE 1:** Every part of the request maps to ≥1 intent; no intent contains a `kyn-` name.
+
+---
+
+## Phase 2 — Resolution Procedure (map each intent to a component)
+
+First pick the **lane** for the overall task and, in MCP state A, call its canonical tools **before** emitting any markup. In state C, read the cited `reference/` file instead.
+
+### Named Bridge template — mount a standalone page, or `shell="none"` inside a shared shell (pick this first)
+
+When the prompt names or closely matches a catalog templateId/alias (`dashboard-default`, `user-profile-landing-layout`, …), this is the whole task. **Named Bridge template — library-mount lane** (the prompt names or closely matches any catalog template id/alias, not only `dashboard-default` / `dashboard-predictive`; a plain mount when it is the app's only page; for 2+ local-nav-linked pages mount each with `shell="none"` inside one shared layout shell — scaffold that shell with `npx shidoka-studio eject <id> --framework <fw> --shell-only` if missing, do not eject page bodies): call `get_shidoka_bridge_template` with the `templateId` (and `framework`; pass `localNavPages` / `sharedShell: true` when shared-shell applies) — that is the whole lane. Install the package + `.npmrc` scope line, add the returned theme-bridge CSS to the global stylesheet, mount the element with its 2 side-effect imports, and apply the user's customizations **only** through the listed props. Do **not** re-create the template markup, copy template source, or call `get_shidoka_prompt_template` or the full-page/header-nav trios. Never modify the mounted element's internal DOM (no querying into it or rewriting its children); if the props cannot express the request, name the missing capability to the user; offer the eject lane only as a last resort and proceed only after explicit user confirmation, never by default. Default for one named Bridge template: **standalone library mount** (published `<bridge-*>` with no `shell` attribute). Default for two or more local-nav-linked Bridge pages: **mount each with `shell="none"`** inside one shared layout-owned `kyn-ui-shell` — pages stay mounted, not ejected. Do **not** pull the header-nav trio or run a full `npx shidoka-studio eject <id>` (page bodies) for that shared shell. Scaffold chrome once with `npx shidoka-studio eject <anyOfTheIds> --framework <framework> --shell-only` (createIfMissing `ShidokaShell` + shell-glue) or reuse an existing kit/shell; then mount. One app shell (shared-shell rule): an app has exactly one `kyn-ui-shell`, owned by the app layout and kept across local-nav routes. A `<bridge-*>` with no `shell` attribute owns its own chrome (standalone single page only). Shared-shell context = any of: the workspace already has an app-owned `kyn-ui-shell`, already has the shell kit (`shell-glue.css` + `ShidokaShell`), or the request produces two or more local-nav-linked pages. In a shared-shell context, with no confirmation prompt: the layout owns the one shell (reuse or `--shell-only`) and each page mounts `<bridge-* shell="none">` inside `<main>`. Chrome props (`localNavLinks`, `appTitle`, `globalSwitcher`, `pinnedLinks`, `recentLinks`) go on the app shell, never on a `shell="none"` mount. Never nest a full-shell `<bridge-*>` inside the app shell (doubles chrome / top gap). Eject page bodies (`npx shidoka-studio eject <templateId> --framework <framework>`, or `--body-only` once a shell exists) only when the user explicitly asks for editable template source. Local nav: put the links once on the app shell's `kyn-local-nav`, one link per page (label = page title, href = route, a distinct Shidoka monochrome/16 `icon` slug such as dashboard, user, chart-line), with `active` computed from the current route in the layout, never set per page. SPA frameworks (react, svelte, vue) keep the same shell DOM node across navigation and route link clicks through the app router (SvelteKit: `goto` from `$app/navigation`; Vite SPA without Kit: `history.pushState` + `popstate`). Static multi-page HTML (html/vanilla, full page reloads): every page uses one shared shell source file and derives active from `location`; no page inlines its own copy of the shell markup. Converting an existing app that mounts two or more full-shell `<bridge-*>` elements as separate local-nav pages: add `shell="none"` to each mount, move the chrome to the one app shell, and carry over every other prop set on each mount; if a prop cannot be mapped, stop and report it instead of dropping it. User-profile templates render no local nav by default; once linked into a multi-page app the same rule applies (same shared links, never a profile-unique rail or the Storybook Docs/Landing/Section/Card tree); a profile that is a tab or panel inside another page adds no second local nav. Call get_shidoka_bridge_template with `localNavPages` (the full page set, the current page `current: true`) or `sharedShell: true` for the `shell="none"` mount steps, the app shell layout and the links value. If `get_shidoka_bridge_template` is unavailable, **abort** with remediation (in Cursor, a newly added tool only appears after fully quitting and reopening Cursor). Do not wrap a mounted element that has no `shell` attribute in `kyn-ui-shell` and do not call the 7-tool full-page lane.
+
+**Named Bridge template — eject lane** (only when the user explicitly asks for editable source, e.g. "eject", "eject the template", "editable source", "make it editable", editable React/Vue/Svelte components, or no bridge-templates package; multi-page / shared-shell defaults stay on the mount lane with `shell="none"` + optional `eject --shell-only` scaffold — eject page bodies only on that explicit request; an explicit eject request wins over the mount lane) (any named `templateId`/alias, not only `dashboard-default` / `dashboard-predictive`): **Host-agnostic eject procedure (Cursor, Copilot, Claude Code, Codex — same contract):** (1) Same primary agent session only — do not spawn a parallel worker, subagent, or delegated agent for eject; one writer, one checkout. (2) Resolve adapter facts (framework, output path, app entry, global CSS). Recommended first: `get_workspace_ui_context`. (3) **If templateId and framework are known, run `npx shidoka-studio eject <templateId> --framework <framework>` immediately** — do not wait on MCP file bodies; no Lit→framework re-authorship. Named Bridge page templates only — never eject `kyn-*` components. Aliases: `next`/`nextjs`→react seeds, `nuxt`→vue, `sveltekit`→svelte, `vanilla`→html. Next/Nuxt/SvelteKit: custom elements are client-only. (4) Call `get_shidoka_prompt_template({ templateId, framework, emit: 'files' })` only when the CLI is unavailable, the copy fails closed, or gates/the copy recipe are needed. Do not also call `get_shidoka_bridge_template`; that is the mount lane. (5) Build, then **Eject post-generation gate (mandatory):** before responding, call `audit_shidoka_usage` with `targets` = every file this run created or edited (include bundler config if edited), `ejectGate: true`, `minSeverity: 'error'`; pass = zero findings. Fix every finding and re-audit once; if errors remain, report them instead of claiming completion. (6) **Shell short-circuit:** if the repo already has `shell-glue.css` (with `workspace-switcher` + `shell-overlays`) **and** a shared shell/header module, copy body/CSS/data only (`--body-only`) — treat the header-nav trio as satisfied. (7) Combined response includes a **shell appendix** (CSS-split: page CSS ≠ shell-glue). Prefer the copy recipe over Lit `markupExamples`. (8) Fallback only when `emit=files` is unavailable: call `get_canonical_header_nav_template`, `get_canonical_header_nav_recipe`, `get_shidoka_header_nav_snippets`. Do **not** also load the generic full-page body trio or `get_shidoka_design_context`. Treat `gates` / `generationGuidance` / emitted files as pass/fail; reproduce ingested band order (compiled CLI bodies must keep breadcrumbs, tabs, the template page title, and complex bands such as Future Risk + tables — not a generic Page Title / Dropdown 1 snapshot). Never mix ejected pages with mounted Bridge siblings in one app; convert the mounts to ejected bodies. Do not invent widgets, charts, legends, or datasets. Chart pages: keep the emitted `hydrateBridgeBody` (property assign of `type`, `labels`, `datasets`, `options` after `kd-chart` is defined) and Foundation `root.css` so series colors resolve. Multi-page eject: the app layout owns one `ShidokaShell` with `localNavLinks` (active computed from the current route); pages are bodies only. The shell assigns `kyn-local-nav-link.href` as a property and reads `element.href || element.getAttribute('href')`, then returns when both are missing. Do not write `getAttribute('href') ?? '/'`. Reproduce the ingested `template-authority/templates/*.ts` band order — do not substitute generic widget-grid/`kd-chart` recipes when the template defines static widgets, tables, galleries, or workflow steppers. **Eject post-generation gate (mandatory):** before responding, call `audit_shidoka_usage` with `targets` = every file this run created or edited (include bundler config if edited), `ejectGate: true`, `minSeverity: 'error'`; pass = zero findings. Fix every finding and re-audit once; if errors remain, report them instead of claiming completion.
+
+### Full-page lane — generic ui-shell only (not a named Bridge template)
+
+- `get_shidoka_design_context`
+- `get_canonical_full_page_template`
+- `get_canonical_full_page_recipe`
+- `get_shidoka_full_page_snippets` — call with `includeHeaderNavSnippets: false` (this lane also calls `get_shidoka_header_nav_snippets`, which returns the same header-nav snippets)
+- `get_canonical_header_nav_template`
+- `get_canonical_header_nav_recipe`
+- `get_shidoka_header_nav_snippets`
+
+- **Single ui-shell + grid contract** (Single ui-shell + Foundation grid recipe for every full page — generic dashboards and ejected named Bridge templates share this shape. There is no second <main> contract. A Bridge element mounted with no shell attribute (get_shidoka_bridge_template) is a standalone single page only: it renders its own shell and is never wrapped in or placed beside an app shell; shared-shell and multi-page apps mount each named template with shell="none" inside the one layout-owned shell's <main> (scaffold that shell with eject --shell-only if missing; eject page bodies only on an explicit editable-source request).): kyn-ui-shell → kyn-header with Bridge logo, kyn-header-nav, kyn-header-flyouts (workspace + Notifications + Help + User) → optional kyn-local-nav → bare main as a direct shell child (no inline padding, no width 100%) → page-owned div.kd-grid (not AppShell wrapping routed children) → full-span kd-grid__col--sm-4 kd-grid__col--md-8 kd-grid__col--lg-12 → kyn-footer as a direct shell child. Import Foundation `grid.css` and shell-overlays / workspace-switcher CSS from header-nav + full-page snippets — not from truncated template PAGE_CHROME.
+- Do not emit a page with no shell (a shell="none" mount or an ejected body renders inside the layout-owned shell). Missing kyn-ui-shell or kyn-header-flyouts → abort. Generic full page uses the 7-tool shell lane. When a catalog templateId is named, call get_shidoka_bridge_template: standalone single page → mount lane; shared-shell or multi-page context → shell="none" mount inside the one app shell; on eject (explicit editable-source request) call get_shidoka_prompt_template({ templateId, framework, emit: 'files' }) and write files[] — header-nav trio is repair/fallback only, not the generic full-page body tools.
+- Page gutter is kyn-ui-shell ::slotted(main) padding. Never duplicate padding on main. Never set width 100% on main (overflow-x with local-nav margin-left).
+- The outer page kd-grid keeps Foundation --kd-grid-max-width (ejected Bridge templates: kd-grid kd-grid--align-left, with PAGE_CHROME_CSS setting --kd-grid-max-width: calc(1584px - var(--kd-page-gutter)) at bp-max, a 1552px measure). Never set gap or row-gap on a kd-grid. Sibling columns of the outer grid are spaced by var(--kd-grid-gap), which follows data-kd-density (Comfort 16px, and 32px from 42rem; Compact and Dense 16px at every breakpoint). Do not write those px values, and do not set row-gap: 24px (that number is the gridstack margin). A nested band inside a column or flex stack must be kd-grid kd-grid--no-max kd-grid--align-left (both modifiers; --no-max alone recenters the band). The outer grid gap does not separate nested bands; that stack uses gap: var(--kd-density-dashboard-section-gap). The outer page grid MUST NOT use kd-grid--no-max (that is the chimney / 40px KPI failure). Nested kd-grid is for KPI/widget/table bands only — not breadcrumbs, kyn-page-title, or page-header CTAs. Those stay PAGE_CHROME flex: stacked and left-aligned below 42rem, @media (min-width: 42rem) { .page-header-content-right { margin-left: auto } }. Splitting title and Primary/Secondary/Tertiary across kd-grid columns parks the buttons mid-page once the outer grid is 1552px.
+- Do not wrap {children} in AppShell as div.main-stack.kd-grid. Optional class main-stack may sit on the SAME page kd-grid element only if it does not set display:flex.
+- Ejected named Bridge: prefer emit=files manifesto into that full-span column (.bridge-page-chrome). Same shell. Same outer grid. Keep CSS-split (page CSS ≠ shell-glue). Template PAGE_CHROME is not a finished header.
+- Import @kyndryl-design-system/shidoka-foundation/css/grid.css. A left chimney or intrinsically narrow KPI tiles means the outer page kd-grid is missing or has --no-max — fix the grid, do not add max-width on main.
+
+Header-only lane: the header trio (`get_canonical_header_nav_template`, `get_canonical_header_nav_recipe`, `get_shidoka_header_nav_snippets`) and nothing else from Studio before generation. The trio carries the header authority, so do not add `get_shidoka_design_context`, `get_shidoka_audit_rules`, or `get_shidoka_bridge_template`; a header-only request is not a Bridge template match. Named-pattern lane (widget grid, workspace switcher, local nav, AI/chat): `get_shidoka_pattern_catalog` then `get_shidoka_pattern_context`. For generic dashboard, widget-grid, draggable chart widget, or gridstack prompts that did not name a Bridge template, call `get_shidoka_pattern_context` with `patternId: "widgetGrid"` in addition to the canonical full-page lane. Use `patterns/widgetGrid.guidance.md` for composition markup; do not duplicate widget-grid rules from local repo examples. **Audit lane** (compliance questions / repair): call `audit_shidoka_usage` before giving findings — see `reference/patterns-and-audit.md`.
+
+**Density:** when the user asks for a denser, more compact or more spacious UI or layout (dense, compact, condensed, comfortable, density), call `get_shidoka_design_tokens` with `group: "density"` (in addition to the selected lane, not instead of it) and follow the Density guidance (`considerations.md#density-comfort-compact-dense`, served in `get_shidoka_design_context`). This rule is not for code, text, data or file compaction. Set `data-kd-density="compact"` or `"dense"` on `<html>`. Comfort is the default, so a Comfort page omits the attribute; a Comfort region inside a Compact or Dense one sets `data-kd-density="comfort"` on that region's wrapper. Never override `padding`, `gap`, `--kd-spacing-*` or `--kd-density-*` on Shidoka components to fake density. Never change a component `size` to make a UI denser. `kd-grid--compact` is a single-grid gutter modifier, not a density mode. For a Compact or Dense UI set `data-kd-density`; inside a Compact or Dense region the gutter is already 16px. Use `kd-grid--compact` only when a design asks for a tighter gutter on one grid in a Comfort page. Bridge templates have no `density` property. Set `data-kd-density` on `<html>` (omit for Comfort); do not set it on the `<bridge-*>` host. `shell="none"` still uses the document attribute so the page matches the app. "compact <templateId>" is that same template plus the attribute, not an eject. Do not rewrite `--kd-density-*` fallbacks to px, and do not confuse this with accordion `compact`, `size="sm"`, `.dashboard-compact-widget`, or inventory table-versus-card view.
+
+In MCP state A, if any **required** lane tool is unavailable, stop and report the missing capability (state B behavior); do not improvise fallback markup. In state C, use `reference/` + `custom-elements.json`.
+
+Now process intents **one at a time**, stopping at the first rung that resolves:
+
+**Rung A — Package routing.**
+
+| Intent involves… | Package | Element |
+|---|---|---|
+| App UI: buttons, inputs, nav, header, tables, modals, widgets | `shidoka-applications` | `<kyn-*>` |
+| Global styles, tokens, typography, color scheme | `shidoka-foundation` | CSS tokens |
+| Icons | `shidoka-icons` | SVG import |
+| Charts / data visualization | `shidoka-charts` | `<kd-chart>` |
+
+**Rung B — Component lookup.** Scan the component registry (`get_shidoka_design_context` in state A, else `reference/components-index.md`) for a match. One plausible match → Rung D. Zero/many → in state A use the pattern tools above; in state C search the package `custom-elements.json`. Still zero → Rung C.
+
+**Rung C — Composition.** Can 2–3 existing components/slots compose the intent (e.g. `kyn-header-link` inside `kyn-header-nav`)? Check `reference/patterns-and-audit.md` / pattern tools. Yes → run Rung D for each element. No → `UNRESOLVED: [intent]`. Only an UNRESOLVED intent may use raw HTML, token-styled, marked `/* DS-GAP: no Shidoka component for <need> */`. Report the gap; build app-owned non-Shidoka UI only with explicit user approval.
+
+**Rung D — Verify the API (mandatory, even if confident).** Retrieve the real API from the canonical MCP output / `custom-elements.json` / `reference/`. Write down: exact **side-effect import path**, **tag**, the **attributes vs properties** you will use (the split matters in React), **slots**, and **events** (use retrieved names; never guess). Use only what you retrieved this session.
+
+```
+RESOLUTION TABLE
+| # | Intent | Resolution | Import path (verified) | Source of truth |
+```
+
+**GATE 2:** Every intent has a row; every non-UNRESOLVED row cites a source retrieved this session and a verified import path. Any row citing "memory" → redo Rung D.
+
+---
+
+## Phase 3 — Implement
+
+- **3.1 Dependencies & tokens.** Confirm the needed `@kyndryl-design-system/*` packages are in `package.json`. Foundation tokens must be loaded once app-wide (`root.css` `@import`, JS import, or SCSS `@use` of `root.scss`, matching the repo's pattern) or no token resolves.
+- **3.2 Imports (silent-failure guard).** For EVERY `kyn-*`/`kd-chart` tag in the diff, ensure its side-effect import is in the rendering module (or the repo's central registration file). Then mechanically cross-check: list every custom-element tag in the diff → list every Shidoka import → the first list must be covered by the second. Do this explicitly.
+- **3.3 Framework mode.** Apply Step 0.2. React < 19: components through `@lit/react`; pass objects/arrays/functions as properties; bind events by their retrieved names. SSR: keep Shidoka client-side.
+- **3.4 Tokens only.** All spacing/color/type via Foundation custom properties (Rule 2). No token close enough → use the nearest and mark `/* DS-NOTE: nearest token, spec asked <value> */`. Use the Foundation `kd-grid` for main-body layout.
+- **3.5 Icons.** Import SVGs from `shidoka-icons` at a documented size (monochrome 16/20/24/32; duotone 48/64/96). Monochrome inherits `currentColor` — recolor via a token on CSS `color`/`fill`, never by editing the SVG.
+- **3.6 Charts.** All data viz via `kd-chart` (Chart.js under the hood) with non-empty `labels` + `datasets`. Never import a chart library directly.
+- **3.7 States & a11y.** Wire every state the spec lists (disabled, invalid/error text, required, loading, empty) and pass required labeling (`label`, `aria-*`). Never remove focus outlines.
+- **3.8 Canonical structure & local components.** When building a shell/page, follow the canonical structure from the MCP template/recipe (or `reference/canonical-shell.md`). Extract a repeated composition into a local component only if used 3+ times; name it descriptively, NEVER with a `kyn-` prefix.
+
+**GATE 3:** Re-scan the diff for (a) tags without matching imports, (b) unmarked raw interactive elements, (c) literal style values, (d) any attribute/property/event not in a retrieved spec. Fix all before Phase 4.
+
+---
+
+### Phase 3 detail — canonical defaults (generic full page / ui-shell)
+
+These defaults apply unless the user explicitly asks otherwise. MCP payloads stay authoritative; this list names what models most often get wrong.
+
+- Canonical implementation checklist: (1) resolve only the minimum adapter facts first (framework, router shape, output path, app entry, and global CSS location), and do not read local app entry/layout or existing page/layout files before the canonical payloads except to confirm those adapter facts; (2) call the required Shidoka Studio generation tools immediately; (3) plan from the MCP payloads first and do not frame local layout review as "replace or extend it cleanly" until the canonical shell/page structure is already fixed; (4) inspect the repo only for syntax/path/integration; (5) do not use local pages/layouts/routes/component source as design authority for a new page unless the user explicitly asks to modify an existing implementation.
+- **Existing code:** Pattern-name discovery is required before rebuilding UI. When the user names a known pattern ("global filter", "workspace switcher", "data table"), inspect the repo for an existing local implementation matching that wording or intent and reuse the real pattern in place. This is a narrow exception to the normal "do not use local files as design authority" rule. Preserve the original slot contract and left/right grouping; do not wrap hand-rolled controls in the outer Shidoka host (for example, using `kyn-global-filter` merely as a container around a custom filter card/drawer). Do not preserve non-Shidoka wrappers (starter layout shells, debug nav bars) as shell authority. Stop repo exploration once MCP context is loaded.
+- **Support docs:** for brand-level token or WCAG contrast questions, call `get_shidoka_support_docs` with `sections: ['design-md']`; prefer the canonical payloads for everything structural.
+- **Button icon edits are component-intent edits:** for "move the icons left/right", keep the icon in `slot="icon"` and update `iconPosition`. Preserve existing `kyn-button-group` and `kyn-side-drawer` container layout; never fix icon position with parent flex alignment. Use `splitLayout` only when the user explicitly wants a full-width button with text and icon separated to opposite edges.
+- **Shell:** "ui shell" means the full shell. The canonical header is identical every time (Bridge logo in `slot="logo"`, full `kyn-header-nav`, all four `kyn-header-flyouts`); product UI belongs in `main`. Keep `main` and `kyn-footer` as direct children of `kyn-ui-shell`; the footer logo mirrors the header and the copyright line is mandatory. Generate shell chrome in a dedicated shared layout file, with pages rendered through the framework's native outlet (if a doc uses another framework's outlet wording, translate it into the target framework's native outlet instead of emitting the foreign syntax literally); multi-screen specs become one shared shell plus separate routes. Never substitute initials badges, an empty right header, hamburger+search-only chrome, or a decorative side strip; the user need not say "canonical" — only an explicit request for a reduced shell changes this.
+- **Local nav:** multi-route shells include shell-level `kyn-local-nav`, one link per route; omit it on a single-route page unless asked; never emit an empty rail. Collapsed/unpinned by default (no `manual-toggle-variant` unless asked; with it, add `collapsed-by-default` unless asked to start open). Mark the current route with `active` (never `selected`). **Local-nav link structure must be canonical:** For each `kyn-local-nav-link`, keep one icon container in `slot="icon"` (for example `<span slot="icon" class="local-nav-icon">` whose only child is a 16×16 Shidoka SVG) and render the route label as the link's direct text content — local-nav labels must be plain link text (not nested `kyn-link`, `a`, `button`, heading or underline wrappers, or icon-only rows). When icons are unspecified, assign each sibling local-nav item a different approved Shidoka icon. `kyn-ui-shell` owns clearance (`has-local-nav` / `pinned`); do not add page-scoped left padding on `main`/`kyn-footer` and do not copy `padding-left: 16rem`. **Local nav — do not pin by default:** Do not set the `pinned` attribute on `kyn-local-nav` unless the user explicitly asks for a pinned nav rail. Omit `pinned` by default. Whenever `kyn-local-nav` is present, `kyn-ui-shell > kyn-local-nav { position: relative; z-index: 1; }` (shipped in `shell-overlays`) is mandatory so the rail does not paint over header flyouts.
+- **Stepper:** use a horizontal `kyn-stepper` in full-span columns of the page `kd-grid` (`kd-grid__col--sm-4 kd-grid__col--md-8 kd-grid__col--lg-12`); set `vertical` only for two-column layouts (step rail + form), modals/narrow panels, or when explicitly asked. Never build steps from `kyn-badge`/`kyn-tag` or default to `stepperType="status"`; each `kyn-stepper-item` must define both `stepName`/`step-name` and `stepTitle`/`step-title`; do not rely on node-only circles. Keep Back/Next at the bottom of the form in `main`. Stepper, fields, and actions share that same full-span column — no `width: min(100%, 1536px)` wrapper and no full-width stepper above a tiny form card ("chimney"). Use one `gap: var(--kd-density-m)` per field stack, not heavy per-field margins.
+- **Catalog / listing cards:** when search, filters, or sorting are requested, put a toolbar row (`kyn-text-field`, dropdowns) above the grid. Show status/deployment/type with Shidoka badges/tags or label+value rows and at most one primary action. Do **not** repeat the description or re-list tags as #hashtags, and do not put checkmark icons on category tags. The card body is one column stack with `gap: var(--kd-density-m)`.
+- **Status badges and desktop actions:** status values (Active, Pending, Approved, …) use `kyn-badge` with status-appropriate semantics. Badges, tags, and pills stay intrinsic width (`display: inline-flex`, `width: fit-content`, `align-self: flex-start`) — never `width: 100%` or `flex: 1`. No full-width buttons on desktop dashboards or wizards; full-width stacked actions are for mobile only.
+- **Charts:** Chart widgets cannot be hollow — when charts are requested, each requested chart widget contains a real `kd-chart` with non-empty `labels` and non-empty `datasets`, honoring the requested count and type pattern. Use `kd-chart` dataset objects with `label` + `data` arrays (not `group` + `values`). Keep `options.colorPalette` on supported Shidoka keys (default `'categorical'`), never ad-hoc values like `'chart-blue'`, and assign `labels`/`datasets`/`options` as real element properties.
+- **Widget grids:** static dashboards use the page `kd-grid` with `kyn-widget` cards and the grid-owned gap; never hardcode widget gaps. Use `kyn-widget-gridstack` only for explicitly interactive/auto-packed grids: follow the recipe's `gridstackConfig` exactly, wrap each widget with `.grid-stack-item > .grid-stack-item-content > kyn-widget`, and do not style `.grid-stack` as a hand-rolled CSS grid/flex layout. Default gridstack widgets are static (`staticGrid`, `disableDrag`, `disableResize` all `true`); interactive grids flip all three together: `staticGrid: false`, `disableDrag: false`, `disableResize: false`. The gridstack `margin: 24` belongs to the `kyn-widget-gridstack` spacing system only and is not the `kd-grid` gap (`var(--kd-grid-gap)`, which follows `data-kd-density`). Stacked bands (an `lg-3` KPI row above `lg-6` charts) are columns of the same page `kd-grid`, or nested `kd-grid kd-grid--no-max kd-grid--align-left` bands inside one stack, so tile edges align. Do not set `gap` or `row-gap` on `kd-grid`. Never give `.grid-stack-item-content` `height: 100%`, padding, or layout overrides; if rows look packed, check `gridstack-shidoka.css`, `margin: 24`, and that wrapper first. When charts and a CTA share a widget, raise the uniform `cellHeight` or shared `gs-h` rather than stretching one card. Cards with no chart are content-sized (`align-items: start`), without the ~420px chart row height. Leave bottom breathing room before `kyn-footer`. **Single widget shell — no double nesting:** Each chart dashboard tile uses exactly one presentation shell: a layout-only wrapper div (grid column, gridstack item content, or stretch wrapper) containing one kyn-widget. kyn-widget already supplies card chrome (title, subtitle, border, background). **Wrong:** wrap kyn-widget in kyn-card; nest kyn-widget inside kyn-widget; put kyn-card inside kyn-widget for chart dashboards. **Right:** layout-only wrapper (`kd-grid__col--*`, `.grid-stack-item-content`, `.static-widget-card`) → `kyn-widget` → `.widget-body` → `.dashboard-chart-host` → `kd-chart`. **Drag-handle slotting (when widgets are draggable):** When `gridstackConfig.disableDrag` is `false`, every draggable `kyn-widget` must include `<kyn-widget-drag-handle slot="draghandle"></kyn-widget-drag-handle>` as a direct child of `kyn-widget` (first child is fine). **Wrong:** bare `<kyn-widget-drag-handle>` in the default slot, `slot="drag-handle"`, handle outside `kyn-widget`, or chart/title rows as drag targets. GridStack `handle` selector = tag name `kyn-widget-drag-handle`; widget slot name = `draghandle` (no hyphen).
+- **Widget footer CTA:** `kyn-button` with `kind="outline"` and `size="small"`, centered and content-sized; the action row gets `flex-shrink: 0` and `padding-block: 0.5rem` — no `margin-top: auto` or fixed `min-height`. Chart widgets: a column flex stack with about a `0.75rem` gap; the chart host is `flex: 1` with a `min-height` and `display: flex; flex-direction: column; justify-content: flex-end` so extra height sits above the chart, not between legend and CTA.
+- **Overlay-in-card policy (dropdowns/menus/popovers):** when an overlay control sits inside a `kyn-widget` or card, its expanded surface must render above and outside that container boundary: not clipped by card edges, opening does not change widget/card height, and it stacks above neighbors for both mouse-open and keyboard-open interactions. Prefer component-level top-layer behavior over page CSS hacks.
+- **Overlay stacking CSS:** Copy the embedded `shell-overlays` block from the MCP global CSS payload into the app's global CSS file (for example `src/app.css`) in full. **Never** `@import` the Studio package. Keep global switchers, drawers, modals, and dialogs closed on initial render, and local nav collapsed (no `pinned`). If the embedded block is unavailable, add these fallback rules in one app-level global stylesheet (never a page component style block): `kyn-ui-shell > kyn-header { position: relative; z-index: 22; }`, `kyn-header-flyout { position: relative; z-index: 22; }`, `kyn-ui-shell > kyn-local-nav { position: relative; z-index: 1; }`, `kyn-ui-shell > main { position: relative; z-index: 0; }`, `kyn-side-drawer, kyn-modal { position: relative; z-index: 0; }`, and `kyn-side-drawer[open], kyn-modal[open] { z-index: 22; }`.
+- **Header nav and global switcher:** translate the bundled global-switcher reference directly. Keep the canonical root icon assets (`recommend`, `history`, `console`, `services`, `catalog-management`, `user-settings`) from `@kyndryl-design-system/shidoka-icons`. Unless the user provides custom nav JSON or HTML, preserve the bundled default Services and Administration scaffold exactly. In the header, categorical flyouts (Console/Services/Administration) visibly render category heading text through real DOM `heading` attributes on `kyn-header-category`. Keep notifications/help as one grouped compact action-list wrapper each, and the user flyout as one profile block plus one action list ending in `Sign out`. **Section fidelity:** do not run all sections through one generic renderer — Services must stay tabbed with masonry headed categories, Console keeps its mixed column structure, and no trailing divider sits under the last/only cluster. `slot="icon"` goes only on `kyn-header-category`; root-section icons go in an un-slotted `<span style="display:contents">`, and `kyn-icon-selector` gets no children. If masonry shows only circles + links, reflect `heading` after mount on every headed category (Svelte `use:` action or `$effect` + `bind:this`; Vue `onMounted` + template ref; React ref/effect). Link rows keep the upstream `kyn-icon-selector` star inside `global-switcher-link-actions` (plus a launch icon for external links); stars are hover-only unless starred.
+- **Workspace switcher:** translate the canonical structure from the header-nav snippets exactly and copy the embedded `header-flyouts` + `workspace-switcher` shell-glue blocks. There is no `<kyn-workspace-switcher>` element; the CURRENT block, two-pane sizing, and a populated `.workspace-switcher__left` workspaces list plus `.workspace-switcher__right` accounts list must already be present in the generated code, with exactly one `.workspace-switcher__menu-item--selected` row per list. Workspace CURRENT block must be exact: status icon, name, the copyable account number rendered as a native `button.workspace-switcher__account-meta-action` with idle/copied icon spans, and the country line. Keep `gap: 8px` between `.account-name` and `.account-chevron` and between workspace row parts; the chevron-right SVG sits inside `.workspace-switcher__menu-icon` so count and chevron never touch (`3>`), and `#workspace-trigger-label` is not the flex wrapper. Use `kyn-link.workspace-switcher__account-meta-link` (`standalone` + `animationInactive`) only for a real `href`. Mobile: keep four direct `kyn-header-flyout` children of `kyn-header-flyouts` (`label="Workspaces"` even with `hideMenuLabel`); do not flatten them into one overflow list or wrap them in a `<div>`.
+- **Icons:** only use assets imported from `@kyndryl-design-system/shidoka-icons`. Do not use lucide, heroicons, font-awesome, emoji, text glyphs, copied `<svg>` strings, or custom SVGs. Right-side header flyout triggers match the Bridge template: `notifications-new.svg`, `question.svg`, and `user.svg` from `svg/monochrome/16/`, each kept at 16×16 inside `<span slot="button" class="flyout-icon-button">`; the workspace chevron stays the 16×16 `chevron-down.svg`. Do not substitute the unbadged `notification.svg` or `information.svg`, or use the 20×20 variants. Center the glyph; do not change the button chrome size. In React/Vite prefer `import notificationIconSvg from '@kyndryl-design-system/shidoka-icons/svg/monochrome/16/notifications-new.svg?raw'`. Do not globally force both `fill` and `stroke` on inline assets. Named `icon` slots take exactly one wrapper whose only rendered child is the `<svg>` (`<span slot="icon" style={{ display: 'flex' }} dangerouslySetInnerHTML={{ __html: icon }} />`). `${renderIcon(x)}` / `${unsafeSVG(x)}` mean raw SVG on that span, not `<span slot="icon"><Icon /></span>`. A helper may *be* the wrapper (`slot` on the helper, SVG as its only child, no extra flex/line-height CSS) — never wrap a helper in another `slot="icon"` span.
+- **Framework bindings:** in Svelte, avoid repeated `$effect` loops that keep writing shell custom-element properties during render. Preserve canonical camelCase property names such as `headLine`, `pageTitle`, `subTitle`, `titleText`, `labelText`, `widgetTitle`, `gridstackConfig`, and `hideMenuLabel`. In Svelte 5, prefer event attributes for custom-element and DOM events such as `onon-flyout-toggle`, `onon-click`, `onclick`, and `onkeydown`; older `on:` directive forms are legacy/deprecated in this repo. In React, use camelCase props and style objects, compose stable list keys, and if `heading={...}` on `kyn-header-category` does not produce a real DOM `heading` attribute, reflect it explicitly after mount. In Vue, hydrate `kd-chart` once after mount (`onMounted` + `nextTick` + `customElements.whenDefined`). In React, avoid `change-in-update` warnings by not imperatively setting `kyn-header-nav`/`kyn-header-link` properties every render. For `kyn-widget-gridstack`, pass the canonical `gridstackConfig` declaratively and do not bind a `layout` prop without a real breakpoint-aware layout map; if HMR swaps slotted grid children, reapply a fresh `gridstackConfig` or remount, then reapply `kd-chart` `labels`, `datasets`, and `options`.
+- **Authority and styling boundary:** where the template, recipe, and snippets overlap with design context, follow the template/recipe/snippets. Prefer component defaults, tokens, documented `cssProperties` and `cssParts`; use wrapper/helper classes for layout and one app-level global stylesheet for shell glue — never target component internals or reskin `kyn-*` hosts. No native form controls (`<input>`, `<select>`, `<textarea>`, native checkbox/radio, hand-rolled tag-pickers) unless the user asks for native HTML; use the Shidoka equivalents (`kyn-text-input`, `kyn-dropdown`, …).
+- **Tables and output:** data tables use only `kyn-table*` components; if the prompt asks for `N` rows, render exactly `N` rows from data. Infer the framework from the workspace, and leave the app buildable (remove stale scaffold imports).
+
+## Phase 4 — Verification loop (bounded)
+
+```
+iteration = 0
+REPEAT:
+  1. Run npx shidoka-studio-audit --hard-rules --baseline-file .shidoka-audit-baseline.json. The CLI runs the same audit engine as the audit_shidoka_usage MCP tool plus the hard-rule scan, so do not also call the MCP tool; call audit_shidoka_usage without targets only when the CLI cannot run (scoped targets hide cross-file context such as flyouts in other components). Re-run only after an edit; an unchanged workspace returns the same findings. With the baseline file its exit code is 1 only on NEW error-severity findings, so a scripted gate agrees with the delta rule below; without it the CLI exits 1 on any pre-existing error too.
+  2. Run the MANDATORY model-side checks (below) — every iteration, regardless of step 1.
+  3. Run the project's typecheck/build if present.
+  4. IF new-violation count == 0 AND all model-side checks pass AND typecheck/build passes → EXIT (success)
+  5. ELSE read ONLY the first 5 problems; for each, identify the broken Hard Rule/spec and
+     fix at the source (component/token/import). Never suppress. iteration += 1
+  6. IF iteration == 4 → EXIT (escalate)
+```
+
+- **What the validator does and does NOT cover (be honest):** `npx shidoka-studio-audit`
+  checks Shidoka **pattern/structure conformance** (shell, header-nav, global-switcher,
+  widget-grid, contrast). The `--hard-rules` flag adds a **best-effort, regex-based** scan for
+  raw interactive elements, literal style values, Tailwind arbitrary values (`bg-[#2f808c]`,
+  `p-[13px]`) and shadcn imports (`@/components/ui/*`) — it is not exhaustive and can miss cases.
+  **Therefore the following model-side checks are MANDATORY every iteration, regardless of what
+  the validator reports:** (i) the Step 3.2 tag↔import cross-check; (ii) a raw-element scan —
+  no `<button>/<input>/<select>/<table>/<a>` (nav)/`<dialog>`/form controls outside a marked
+  `DS-GAP`; (iii) a literal-value scan — no `#hex`/`rgb()`/`hsl()`/raw `px`/font-size/radius/
+  shadow/z-index outside tokens. A clean validator run never substitutes for these.
+- "New violations" = current − Step 0.3 baseline (this is exactly what `--baseline-file` counts for its exit code), plus ALL violations in files you touched.
+- **Silent-failure check (mandatory once, even if the linter passes):** re-run the Step 3.2 tag↔import cross-check. **Do not run Playwright, a browser MCP, or visual e2e on every follow-up prompt.** Incremental edits use static/unit checks only (tag↔import, raw-element and literal-value scans, `npx shidoka-studio-audit --hard-rules`, plus the project's unit tests if present). Run a live browser / Playwright pass only (a) at the start or end of a full page/ui-shell generation arc, (b) when the user explicitly asks, or (c) when the change is layout/overlay/chart-render and static checks cannot prove it. Honor an explicit request to skip Playwright. Availability of Playwright or a browser MCP is **not** a reason to run it.
+- **Acceptance gate (structural, when a shell/page was generated):** canonical `kyn-ui-shell` (with `kyn-header` + `kyn-header-nav` + `kyn-header-flyouts`, `main`, `kyn-footer` as direct children); multi-route → shell-level `kyn-local-nav` with one labeled `kyn-local-nav-link` per route; charts have real `kd-chart` with data; flyouts/wizards show visible text not icon-only circles; overlays escape their card without clipping; footer keeps the `slot="copyright"` line. Full checklist: `reference/canonical-shell.md`. If a check fails, regenerate before responding.
+- On **escalate**: stop editing; in Phase 5 list remaining problems verbatim, what each iteration tried, and your hypothesis. Do not paper over failures.
+
+**GATE 4:** Either everything passes and the silent-failure + acceptance checks are done, or you have an escalation report. No third state.
+
+---
+
+## Phase 5 — Final report (mandatory format)
+
+End with exactly this, nothing after it:
+
+```
+## Shidoka Compliance Report
+- Framework/usage mode: <from 0.2>
+- MCP state: <A callable | B configured-not-callable | C none>
+- Intents resolved: N of M  (list UNRESOLVED, if any)
+- Components used: <kyn-*/kd-chart tags>
+- Imports verified: YES (tag↔import cross-check performed)
+- Validation: PASS after K iteration(s) | ESCALATED (details above)
+- Assumptions: <from Phase 1, or none>
+- DS-GAP / DS-NOTE / DS-OVERRIDE markers: <count + one-line reason each, or none>
+- Rule conflicts with user request: <one sentence each, or none>
+```
+
+Self-audit (any "no" → fix): (1) every Resolution Table row traces to a source retrieved this session; (2) every custom-element tag has its import; (3) diff free of literal style values and unmarked raw interactive elements; (4) the validator actually ran and you reported its true result; (5) all UNRESOLVED intents, assumptions, and markers disclosed.
+
+---
+
+## Appendix A — Anti-patterns
+
+| About to… | Instead |
+|---|---|
+| `<button onClick=…>` | Phase 2 → almost certainly `kyn-button` |
+| Use `<kyn-button>` with no import | Step 3.2 — add the side-effect import; re-run the cross-check |
+| Guess an attribute (`variant="subtle"`?) | Rung D — retrieve the spec; Shidoka's real names win |
+| `style="margin: 12px"` | Nearest Foundation spacing token `var(--kd-…)` |
+| Pass array/object as a string attr (React) | Property binding (R19) or `@lit/react` wrapper (R<19) |
+| `import Chart from 'chart.js'` | `<kd-chart>` from shidoka-charts |
+| Inline a hand-drawn SVG icon | Import from shidoka-icons at a documented size |
+| Pierce shadow DOM / `!important` internals | Documented attributes, exposed custom properties, or DS-GAP |
+| Improvise markup because a tool 404'd (state B) | Report "configured but not callable"; reload — do not fake it |
+
+## Appendix B — Escape hatch (rare)
+
+If the user insists on an off-system implementation after you state the conflict (Rule 8), comply ONLY IF you: (1) still use Foundation tokens for all values, (2) mark every off-system element `/* DS-OVERRIDE: user-directed */`, (3) record it in Phase 5. An override never skips Phases 4–5.
+
+## Appendix C — Environment hazards
+
+1. **Silent no-op elements** — unimported custom elements render inert with no console error (Steps 3.2 + Phase 4 check exist for this).
+2. **React < 19 string-attribute trap** — everything passes as a string attribute; booleans/objects/arrays break silently. `@lit/react` wrapping is mandatory.
+3. **SSR** — web components cannot render server-side; defer to the client.
+4. **Duplicate registration** — a bundled/CDN layer also registering Shidoka elements causes redefinition errors; prefer npm-deduped deps.
+5. **Storybook is human docs; `custom-elements.json` is machine truth** — trust the `node_modules` manifest when they disagree.
+
+## Appendix D — Reference map (read on demand, never all at once)
+
+- [reference/components-index.md](reference/components-index.md): one line per component (tag + purpose), generated from `custom-elements.json` and version-stamped. Read in Phase 0.
+- [reference/canonical-shell.md](reference/canonical-shell.md): shell structure, tool lanes, multi-page decomposition, widget grids, the full acceptance checklist.
+- [reference/patterns-and-audit.md](reference/patterns-and-audit.md): named-pattern tools, compositions, auditing existing usage.
+- [reference/bridge-templates.md](reference/bridge-templates.md): named Bridge templates (`dashboard-default`, etc.) — CSS copy rules, page-header CTA alignment, icon slots, static widgets, workspace chevron spacing, pre-response checklist.
+- [reference/tokens-and-brand.md](reference/tokens-and-brand.md): brand tokens, the design-md section, the portable DESIGN.md snapshot.
+- [reference/no-mcp-fallback.md](reference/no-mcp-fallback.md): the standalone (skills-only, MCP state C) procedure.
+
+Reading files you do not need wastes context and degrades accuracy. Read narrowly.
+
+## skills/shidoka-ui/reference/components-index.md
+
+# Components index
+
+**Source of truth: `custom-elements.json`.** This index is generated from the
+CEM-derived component API — the same data the Shidoka Studio MCP server serves —
+by `src/scripts/generate-skill-reference.js`. Do not hand-edit; run
+`npm run generate:skill-reference` (or `npm run build`).
+
+> **Version stamp** — generated from these installed Shidoka packages:
+>
+> - `@kyndryl-design-system/shidoka-applications@2.128.2`
+> - `@kyndryl-design-system/shidoka-charts@2.15.1`
+> - `@kyndryl-design-system/shidoka-foundation@2.9.3`
+> - `@kyndryl-design-system/shidoka-icons@2.29.1`
+>
+> Snapshot taken: `2026-12-22T13:24:21.781Z`. If the consuming app's installed
+> `@kyndryl-design-system/*` versions differ from these, this snapshot may be
+> stale — prefer the live MCP output or each package's `custom-elements.json`,
+> and note the mismatch in your Phase 5 report.
+
+These 122 `kyn-*` tags (from `shidoka-applications`) are the ONLY
+application components that exist. Charts use `<kd-chart>` from `shidoka-charts`
+(see `reference/patterns-and-audit.md`); never invent a tag or use `<button>`,
+`<my-button>`, etc. For a component's import path, attributes, slots, and events
+(Rung D), read its entry in the packaged `component-registry.md` /
+`component-api.json`, or the package's `custom-elements.json`, or call the MCP
+design-context tool.
+
+## Components
+
+- `<kyn-accordion>` — Accordion component.
+- `<kyn-accordion-item>` — Accordion Item component. *
+- `<kyn-ai-launch-btn>` — AI Assistant Launch Button.
+- `<kyn-ai-loader>` — AI Loader (pure CSS/SVG).
+- `<kyn-ai-sources-feedback>` — AISourcesFeedback Component.
+- `<kyn-avatar>` — User avatar.
+- `<kyn-badge>` — Badge.
+- `<kyn-block-code-view>` — `<kyn-block-code-view>` component to display `<code>` snippets as standalone single-/multi-line block elements.
+- `<kyn-breadcrumbs>` — Breadcrumbs Component.
+- `<kyn-button>` — Button component.
+- `<kyn-button-float-container>` — Floating Container.
+- `<kyn-button-group>` — ButtonGroup component.
+- `<kyn-card>` — Card.
+- `<kyn-checkbox>` — Checkbox.
+- `<kyn-checkbox-group>` — Checkbox group container.
+- `<kyn-checkbox-subgroup>` — Checkbox subgroup
+- `<kyn-color-input>` — Color input.
+- `<kyn-date-picker>` — Datepicker: uses Flatpickr's datetime picker library -- `https://flatpickr.js.org`
+- `<kyn-date-range-picker>` — Date Range Picker: uses Flatpickr library, range picker implementation -- `https://flatpickr.js.org/examples/#range-calendar`
+- `<kyn-divider>` — Divider Component.
+- `<kyn-dropdown>` — Dropdown.
+- `<kyn-dropdown-category>` — Dropdown category.
+- `<kyn-dropdown-option>` — Dropdown option.
+- `<kyn-empty-tr>` — `kyn-empty-tr` Web Component. Designed to display an empty state row in a table.
+- `<kyn-enhanced-dropdown-option>` — Enhanced Dropdown option with rich content support.
+- `<kyn-error-block>` — Error block.
+- `<kyn-expanded-tr>` — `kyn-expanded-tr` Web Component. Designed to display additional details for a row in a table. The row is expandable and can be expanded/collapsed by toggling the plus/minus icons.
+- `<kyn-file-uploader>` — File Uploader.
+- `<kyn-file-uploader-list-container>` — File Uploader List Container
+- `<kyn-footer>` — The global Footer component.
+- `<kyn-global-filter>` — DEPRECATED. See [Patterns/Search & Action Bar](/docs/patterns-search-action-bar--docs).
+- `<kyn-header>` — The global Header component.
+- `<kyn-header-categories>` — Header categories wrapper for mega menu.
+- `<kyn-header-category>` — Header link category
+- `<kyn-header-divider>` — Header divider
+- `<kyn-header-flyout>` — Component for header flyout items.
+- `<kyn-header-flyouts>` — Container for header-flyout components.
+- `<kyn-header-link>` — Component for navigation links within the Header.
+- `<kyn-header-nav>` — Container for header navigation links.
+- `<kyn-header-notification-panel>` — Component for notification panel within the Header.
+- `<kyn-header-panel-link>` — Header fly-out panel link.
+- `<kyn-header-tr>` — `kyn-header-tr` Web Component. The `<kyn-header-tr>` component is designed to function as the header row within a table that's part of Shidoka's design system.
+- `<kyn-header-user-profile>` — Header user profile.
+- `<kyn-health-indicator>` — Health Indicator. Compact status meter for service or resource health.
+- `<kyn-icon-selector>` — Icon Selector - A checkbox-style toggle using icons for visual states. Primarily designed for favorite/unfavorite functionality.
+- `<kyn-icon-selector-group>` — Icon Selector Group - A container for managing multiple icon selectors with multi-select functionality.
+- `<kyn-info-card-skeleton>` — `kyn-info-card-skeleton` Web Component. A skeleton loading state for the informational card component that mirrors its structure.
+- `<kyn-inline-code-view>` — `<kyn-inline-code-view>` component to display code snippets inline within HTML content.
+- `<kyn-inline-confirm>` — InlineConfirm component.
+- `<kyn-link>` — Component for navigation links.
+- `<kyn-loader>` — Loader.
+- `<kyn-loader-inline>` — Inline Loader.
+- `<kyn-local-nav>` — The global Side Navigation component.
+- `<kyn-local-nav-divider>` — Local Nav divider
+- `<kyn-local-nav-link>` — Link component for use in the global Side Navigation component.
+- `<kyn-meta-data>` — MetaData component.
+- `<kyn-modal>` — Modal.
+- `<kyn-multi-input-field>` — Multi-input field component.
+- `<kyn-notification>` — Notification component.
+- `<kyn-notification-container>` — Notification container component for Toast notification. Usage is limited for <kyn-notification type="toast">..</kyn-notification>
+- `<kyn-number-input>` — Number input. Integers outside `Number.MAX_SAFE_INTEGER` (±9007199254740991) are not exact in JavaScript. The typed digits are kept, but the field is marked invalid because the emitted `Number` no longer matches. Set `min`/`max` for native range validation of application limits. Set `integer` to block decimal separators and exponential notation; remaining decimals still use native `step` / `badInput` validation.
+- `<kyn-overflow-menu>` — Overflow Menu. Nested selections notify this menu with a new `on-click` event sharing `detail.origEvent`. Its `composedPath()` excludes the selected item. Listen on individual items to identify selections; stopping their event propagation prevents menu notification and automatic closure.
+- `<kyn-overflow-menu-item>` — Overflow Menu Item. Nested `on-click` events are stopped at the submenu slot and relayed to the menu, skipping ancestor item bubble-phase listeners, but not capture listeners.
+- `<kyn-page-title>` — Page Title If the contextual variant is used to trigger navigation, consider using anchor elements instead, as buttons do not convey destination information to assistive technology users.
+- `<kyn-pagetitle-option>` — Page title contextual dropdown option.
+- `<kyn-pagination>` — `kyn-pagination` Web Component. A component that provides pagination functionality, enabling the user to navigate through large datasets by splitting them into discrete chunks. Integrates with other utility components like items range display, page size dropdown, and navigation buttons.
+- `<kyn-pagination-items-range>` — `kyn-pagination-items-range` Web Component. This component is responsible for displaying the range of items being displayed in the context of pagination. It shows which items (by number) are currently visible and the total number of items.
+- `<kyn-pagination-navigation-buttons>` — `kyn-pagination-navigation-buttons` Web Component. This component provides navigational controls for pagination. It includes back and next buttons, along with displaying the current page and total pages.
+- `<kyn-pagination-page-size-dropdown>` — `kyn-pagination-page-size-dropdown` Web Component. This component provides a dropdown to select the page size for pagination. It emits events when the selected page size changes.
+- `<kyn-pagination-skeleton>` — `kyn-pagination-skeleton` Web Component.
+- `<kyn-popover>` — Popover component. Two positioning modes are available: - anchor: positioned relative to an anchor slot element - floating: manually positioned via top/left/bottom/right properties For anchor mode, the popover will be positioned relative to the anchor element based on the direction property. The position can be fixed or absolute. For floating (manual) mode, set triggerType="none" and use top/left/bottom/right properties to position the popover.
+- `<kyn-progress-bar>` — Progress bar component.
+- `<kyn-qb-group>` — Query Builder Group component. Represents a group of rules with a combinator (AND/OR).
+- `<kyn-qb-rule>` — Query Builder Rule component. Represents a single condition in the query (field + operator + value).
+- `<kyn-query-builder>` — Query Builder component. A visual query builder for constructing complex filter conditions.
+- `<kyn-radio-button>` — Radio button.
+- `<kyn-radio-button-group>` — Radio button group container.
+- `<kyn-search>` — Search
+- `<kyn-segmented-control>` — Segmented control. Shows up to five options in one track. Each segment is as wide as the longest label. Use `multiple` to allow more than one selected segment.
+- `<kyn-segmented-control-item>` — One option inside `kyn-segmented-control`.
+- `<kyn-side-drawer>` — Side Drawer.
+- `<kyn-skeleton>` — No description in manifest.
+- `<kyn-slider-input>` — Slider Input.
+- `<kyn-spinner>` — Spinner component - tag: <kyn-spinner> - variant: 'ai' (CSS/SVG spinner) or 'inline' (lottie indeterminate animation) - status: for inline variant -> 'active' | 'inactive' | 'success' | 'error' - size: for ai variant -> 'default' | 'mini' Colors can be set via properties: primaryColor, secondaryColor, trackColor which set CSS variables on the host (--loader-primary, --loader-secondary, --loader-track).
+- `<kyn-split-btn>` — Split Button
+- `<kyn-split-view>` — Split View — resizable multi-pane layout. Slot content into `start`, the default (primary), and optionally `end` panes. Three-pane mode activates automatically when the `end` slot has content. At narrow container widths the layout collapses to a tabbed compact view using `kyn-tabs`.
+- `<kyn-splitbutton-option>` — Split button option.
+- `<kyn-state-indicator>` — State Indicator. Communicates a contextual state (error, no access, empty, no results, sleep/idle) with an illustration, header, description, and call(s) to action. Replaces the deprecated `kyn-error-block` and Empty State guidance.
+- `<kyn-status-btn>` — Status Button.
+- `<kyn-stepper>` — Stepper
+- `<kyn-stepper-item>` — Stepper Item.
+- `<kyn-stepper-item-child>` — Stepper Item child.
+- `<kyn-tab>` — No description in manifest.
+- `<kyn-tab-panel>` — Tabs.
+- `<kyn-table>` — `kyn-table` Web Component. This component provides a table with sorting, pagination, and selection capabilities. It is designed to be used with the `kyn-table-toolbar` and `kyn-table-container` components.
+- `<kyn-table-container>` — `kyn-table-container` Web Component. Provides a container for Shidoka's design system tables. It's designed to encapsulate and apply styles uniformly across the table elements.
+- `<kyn-table-footer>` — Table Footer Intended to contain Legend and Pagination.
+- `<kyn-table-legend>` — Table Legend
+- `<kyn-table-legend-item>` — Table Legend Item
+- `<kyn-table-skeleton>` — `kyn-table-skeleton` Web Component. A skeleton loading state for the table component that mirrors its structure.
+- `<kyn-table-toolbar>` — `kyn-table-toolbar` Web Component. This component provides a toolbar for tables, primarily featuring a title and additional content. The title is rendered prominently, while the slot can be used for controls, buttons, or other interactive elements.
+- `<kyn-tabs>` — Tabs.
+- `<kyn-tag>` — Tag.
+- `<kyn-tag-group>` — Tag & Tag Group
+- `<kyn-tag-skeleton>` — No description in manifest.
+- `<kyn-tbody>` — `kyn-tbody` Web Component. Represents the body section of Shidoka's design system tables. Designed to provide a consistent look and feel, and can offer striped rows for enhanced readability.
+- `<kyn-td>` — `kyn-td` Web Component. Represents a table cell (data cell) within Shidoka's design system tables. Allows customization of alignment and can reflect the sort direction when used within sortable columns.
+- `<kyn-text-area>` — Text area.
+- `<kyn-text-input>` — Text input.
+- `<kyn-tfoot>` — `kyn-tfoot` Web Component. Represents a custom table foot (`<tfoot>`) for Shidoka's design system tables. Designed to contain and style table footer rows (`<tr>`) and footer cells (`<td>`).
+- `<kyn-th>` — `kyn-th` Web Component. Represents a custom table header cell (`<th>`) for Shidoka's design system tables. Provides sorting functionality when enabled and allows alignment customization.
+- `<kyn-th-group>` — `kyn-th-group` Web Component. Represents a stacked/grouped header that spans multiple columns. Uses `display: contents` so it is invisible to the CSS table layout, allowing its child `kyn-th` elements to participate directly as table-cells. The group label is passed to children, which render it above their content.
+- `<kyn-thead>` — `kyn-thead` Web Component. Represents a custom table head (`<thead>`) for Shidoka's design system tables. Designed to contain and style table header rows (`<tr>`) and header cells (`<th>`).
+- `<kyn-time-picker>` — Timepicker: uses Flatpickr library,time picker implementation -- `https://flatpickr.js.org/examples/#time-picker`
+- `<kyn-toggle-button>` — Toggle Button.
+- `<kyn-tooltip>` — Tooltip.
+- `<kyn-tr>` — `kyn-tr` Web Component. Represents a table row (`<tr>`) equivalent for custom tables created with Shidoka's design system. It primarily acts as a container for individual table cells and behaves similarly to a native `<tr>` element.
+- `<kyn-ui-shell>` — Container to help with positioning and padding of the global elements such as: adds padding for the fixed Header and Local Nav, adds main content gutters, and makes Footer sticky. This takes the onus off of the consuming app to configure these values.
+- `<kyn-vital-card-skeleton>` — `kyn-vital-card-skeleton` Web Component. A skeleton loading state for the vital card component that mirrors its structure.
+- `<kyn-widget>` — Widget.
+- `<kyn-widget-drag-handle>` — Widget drag handle.
+- `<kyn-widget-gridstack>` — GridStack wrapper that includes Shidoka default config and styles.
+
+## skills/shidoka-ui/reference/canonical-shell.md
+
+# Canonical Shidoka shell
+
+Quick map for the full-page and header lanes. The MCP payloads are authoritative; translate them exactly rather than re-deriving structure from local files.
+
+## Shell structure
+
+- Root is `kyn-ui-shell` containing `kyn-header` (with `kyn-header-nav` + `kyn-header-flyouts` including workspace + Notifications + Help + User), optional `kyn-local-nav`, `main`, and `kyn-footer` as **direct children in that order**. Do not wrap `main` or `kyn-footer` in an extra container (a React/layout `<div>` around `main` drops shell gutters and local-nav clearance). Do not emit a body-only page.
+- Header brand lockup: keep the Bridge logo in `slot="logo"` constrained with `--kyn-header-logo-width: 120px;`. If `appTitle` is shown, keep it concise and product-level (default dashboard pages: `Dashboard`), and never use route/file suffix labels such as `Dashboard1`.
+- **Single grid + shell contract** (generic pages and named Bridge templates share this shape — there is no second `<main>` recipe): bare `<main>` (no inline padding, no `width: 100%`) → page-owned `<div class="kd-grid">` → full-span `kd-grid__col--sm-4 kd-grid__col--md-8 kd-grid__col--lg-12`. Nested band grids MAY use `kd-grid--no-max`; the **outer** page grid MUST NOT. Do not wrap `{children}` in AppShell as `div.main-stack.kd-grid`. Named Bridge: slot `get_shidoka_prompt_template` into that full-span column. Import `@kyndryl-design-system/shidoka-foundation/css/grid.css`.
+- Footer must include the mandatory copyright line and mirror the header logo. Local nav starts collapsed by default (no `pinned`). Do not add extra page-scoped left padding to `main` or `kyn-footer`; only if the user asked for a pinned nav does the shell reserve that clearance.
+- **Footer copyright (required):** `kyn-footer` after `main` must include `<span slot="copyright">Copyright © [year] Kyndryl Inc. All rights reserved.</span>` (resolve the year in code).
+- Do not add host-level `width`, `max-width`, or `margin: 0 auto` to `kyn-footer` in local-nav pages. Let `kyn-ui-shell` manage the slotted footer clearance and keep the component native gutters intact.
+- Do not set `pinned` on `kyn-local-nav` unless the user asks. Do not invent a pin/collapse control — the rail already has one at the top. Put `slot="icon"` on a child `<span class="local-nav-icon">` that contains the 16×16 Shidoka SVG as its only child, never on `kyn-local-nav-link`. Mark the current route with `active`, never `selected`. Do not add extra flex, line-height, size, or fill CSS on that wrapper, and do not add page-scoped left padding on `main`/`kyn-footer` (`kyn-ui-shell` owns clearance).
+- **Local-nav link structure must be canonical:** For each `kyn-local-nav-link`, keep one icon container in `slot="icon"` (for example `<span slot="icon" class="local-nav-icon">...</span>`) and render the route label as the link's direct text content. Do not wrap labels in `kyn-link`, native `a`, `button`, heading tags, or underline wrappers, and do not emit icon-only links.
+- **Workspace switcher sizing and selectors:** Two-pane sizing is required for the workspace switcher: keep class `ui-impl-switcher` with desktop width 625px (minimum 625px), keep `--workspace-switcher-left-panel-width: 275px`, and keep `--workspace-switcher-max-height: 70vh` on the `.ui-impl-switcher` host. Mark the selected row with the `.workspace-switcher__menu-item--selected` class (and `aria-current="true"`) and keep exactly one selected row per list; omit the class entirely on non-selected rows. Inside `.workspace-switcher__left-header`, the CURRENT block has a `.workspace-switcher__account-meta-status` checkmark icon, `.workspace-switcher__account-meta-name`, the copyable account number rendered as a native `button.workspace-switcher__account-meta-action` wrapping a `<span>` for the number plus two `.workspace-switcher__account-meta-link-icon` spans (`data-copy-icon="idle"` holding the copy glyph and `data-copy-icon="copied"` holding the filled checkmark, toggled by `data-copy-state` in CSS, or one span whose icon is swapped by framework state, as in React), and a `.workspace-switcher__account-meta-item` country line.
+
+## Tool lanes
+
+- Full page / app shell: call all seven full-page tools (design context, full-page template + recipe + snippets, header-nav template + recipe + snippets) before generating.
+- Header / nav only: call the header trio (header-nav template + recipe + snippets).
+- Treat the template, recipe, and snippets as the source of truth when they overlap with higher-level design context.
+
+## Multi-page decomposition
+
+- Multiple routes, screens, modules, or a spec with distinct sections is a multi-route request by default. Generate one shared shell/layout that owns `kyn-ui-shell`, then routed page components rendered inside `main` (React Router `Routes`/`Route` + `<Outlet />`; Vue Router `<router-view />`).
+- Include shell-level `kyn-local-nav` by default with one link per route. Shell navigation is the source of truth; suppress duplicate per-page cross-route link rows unless explicitly requested.
+- Generate substantial shell chrome in a dedicated shared layout file and mount it from the framework entrypoint, rather than embedding all shell code in a page component.
+
+## Widget grids
+
+- Static dashboards default to the page `kd-grid` with `kyn-widget` cards; the gap is owned by the Foundation grid utility (`var(--kd-grid-gap)`). Do not hardcode or override it.
+- Use `kyn-widget-gridstack` only when the user explicitly asks for interactive or auto-packed widgets; then follow the recipe `gridstackConfig` exactly and wrap each widget with `.grid-stack-item > .grid-stack-item-content > kyn-widget`. Default gridstack widgets are non-draggable and non-resizable.
+- Chart widgets cannot be hollow: every requested chart widget needs a real `kd-chart` with non-empty `labels` and `datasets`. Use dataset objects with `label` + `data`; keep `options.colorPalette` on a supported Shidoka palette name.
+- Overlay-in-card: dropdowns, menus, and popovers inside widgets or cards must render above and outside the container boundary for both mouse and keyboard, without clipping or changing the card height. Prefer the Studio shell overlay CSS bundle over per-page CSS hacks.
+
+## skills/shidoka-ui/reference/patterns-and-audit.md
+
+# Patterns and auditing
+
+## Named Bridge templates
+
+When the prompt names `dashboard-default` or another standalone Bridge template id/alias, read [bridge-templates.md](bridge-templates.md) for **lane routing and CSS split** (page CSS from the prompt-template payload; workspace-switcher shell-glue from header-nav snippets). Per-template CTA/widget/band/chrome fidelity comes from MCP `gates`, `generationGuidance`, and `markupExamples` — not from that reference file.
+
+## Named patterns
+
+For composite patterns whose composition is not fully encoded by component metadata, call `get_shidoka_pattern_catalog` to discover the pattern id, then `get_shidoka_pattern_context` for that id before composing the region. Known patterns include:
+
+- `widgetGrid`: dashboard widget grids (static `kd-grid` default; gridstack only when interactive).
+- `workspaceSwitcher`: the `.workspace-switcher` BEM composition inside the workspace `kyn-header-flyout`. There is no `<kyn-workspace-switcher>` element; build the canonical two-pane structure with the CURRENT account-meta block.
+- `localNav`: shell-level `kyn-local-nav` with canonical icon + label link structure.
+- `pageHeader`: breadcrumbs, `kyn-page-title`, page actions and optional `kyn-tabs` at the top of the page.
+- AI surfaces (`aiInputQuery`, `aiChat`, `aiAnswers`, `aiResponse`, `aiPrompts`, `aiInfo`): AI/chat/assistant UI must use Shidoka AI components and pattern contracts, not generic or native chat UI.
+
+When the user names a pattern that already exists in the repo, extend the existing implementation in place and preserve its slot contract and grouping; otherwise the MCP pattern context is the authority for new composition.
+
+## Auditing existing usage
+
+- `get_shidoka_audit_rules`: structured Shidoka auditor rule catalog (categories, severities, source references).
+- `audit_shidoka_usage`: readonly-first audit for misuse and policy findings across a repo or specific files; returns a findings summary with safe-autofix metadata.
+
+Use the audit lane to check or repair Shidoka usage rather than re-deriving rules; treat the rule catalog as authoritative over ad hoc judgment.
+
+## skills/shidoka-ui/reference/bridge-templates.md
+
+# Named Bridge templates (dashboard-default and siblings)
+
+**Default for a named template: library-mount lane.** Call `get_shidoka_bridge_template({ templateId, framework })`, install the package, add the returned theme-bridge CSS, mount the element, and customize only through its props. Do not copy template source or call the lanes below. Use this reference **only for the eject lane** — when the user explicitly asks for editable source, to copy/re-implement the template, or editable React/Vue/Svelte components without the bridge-templates package.
+
+Eject lane applies when the prompt names or closely matches a standalone Bridge template id/alias and asks for editable source.
+
+## Time-first eject procedure (mandatory)
+
+1. **Same primary agent session only** — do not spawn a parallel worker, subagent, or delegated agent for eject (Cursor, Copilot, Claude Code, Codex). One writer, one checkout.
+2. **Write before polish** — payload → write `files[]` → build → ejectGate. No CE research between payload and first write.
+3. **Shell short-circuit** — if `shell-glue.css` (with `workspace-switcher` + `shell-overlays`) and a shared shell/header module already exist, write body/CSS/data only; skip header-nav trio reload.
+4. Prefer `emit: 'files'` (React first) over Lit `markupExamples` re-authorship.
+
+## Required MCP lane (eject)
+
+1. Call `get_workspace_ui_context` for framework, placement, and integration only.
+2. Call `get_shidoka_prompt_template({ templateId, framework, emit: 'files' })`. Write every returned `files[]` entry immediately. Treat **Usage notes**, **Forbidden**, **Acceptance checks**, `generationGuidance`, `mainBodyRenderers`, emitted files / `markupExamples`, and `dataConstants` as pass/fail gates. Per-template band order and CSS details are in that payload — do not apply dashboard-default rules to another templateId.
+3. Combined response includes a **shell appendix** (header-nav structure + shell-glue CSS as its own section/file). Header-nav trio listed in `composition.requires` is for repair / `emit=guidance` fallback only. Do **not** also load the generic full-page body trio.
+4. Call `get_shidoka_pattern_context({ patternId: "workspaceSwitcher" })` only when repairing workspace switcher chrome.
+
+Optional `sections` on `get_shidoka_prompt_template` (guidance mode): `gates`, `skeleton`, `css`, `data`, `assets`, `markup`, `renderer:<name>`, `shell`.
+
+## CSS — copy, do not re-author (split delivery)
+
+Shell-glue rides as its **own** manifesto file / payload section — never folded into page `<style>`. Page CSS stays page-only.
+
+| Destination | Content |
+|---|---|
+| **shell-glue.css** (shell appendix / `emit=files` shell kit) | workspace-switcher, `.ui-impl-switcher`, account trigger, panel `data-view` rules, shell-overlays |
+| **Page-level CSS** | `.bridge-page-chrome*`, panel/KPI/search-action-bar helpers from the payload |
+
+**Forbidden:** duplicating the workspace-switcher block in both files.
+
+## Main shell contract (`kyn-ui-shell`)
+
+- Bare `<main>` inside `kyn-ui-shell` — gutter from `::slotted(main)`.
+- No inline padding and no `width: 100%` on `<main>`.
+- Page owns the outer `kd-grid` → full-span column → page chrome.
+
+## Search action bar
+
+Copy `renderSearchActionBar({ ... })` args from the selected template's ingested `.ts`, not from `name`. Compact sizes: `kyn-search size="sm"`, `kyn-dropdown size="sm"`, `kyn-button size="small"`, `kyn-side-drawer size="sm"`.
+
+## Workspace switcher
+
+Follow `workspace-switcher.pattern.json`: two panes, `data-view` root/detail on mobile only, 8px gap on `.workspace-trigger` between `.account-name` and `.account-chevron`, flat menu-name / menu-count / menu-icon row siblings.
+
+## skills/shidoka-ui/reference/tokens-and-brand.md
+
+# Tokens and brand
+
+## Semantic color tokens
+
+For semantic color decisions (surfaces, text levels, borders, icons, button states), use `get_shidoka_design_tokens`. A no-argument call returns the curated intent-to-token role map plus a group index; pass a `group` argument for the full long-tail catalog of a group. Every role maps to a real `var(--kd-color-*)` token, so reference the token rather than a raw hex when writing component CSS in a consuming app.
+
+The same no-argument call also lists curated Foundation spacing, type, and chrome names. Do not invent a 1-unit spacing token (use `--kd-spacing-2`), a `-mono` font family (use `--kd-font-family-code-view`), or a truncated page-background name (use `--kd-color-background-page-default`).
+
+## Density
+
+Shidoka has three density modes: `comfort` (the default), `compact` and `dense`. For a Compact or Dense page, set `data-kd-density="compact"` or `data-kd-density="dense"` on `<html>`. Comfort omits the attribute. Scopes nest and the nearest one wins; a Comfort region inside a Compact or Dense one sets `data-kd-density="comfort"` on that region's wrapper. A region that must differ from the document uses a wrapper around that region. Bridge templates have no `density` property: do not set the attribute on a `<bridge-*>` host. Never override `padding`, `gap`, `--kd-spacing-*` or `--kd-density-*` on Shidoka components to make a UI denser, and never change a component `size` for it. `kd-grid--compact` is a single-grid gutter modifier, not a density mode.
+
+For the density tokens and their value in each mode, call `get_shidoka_design_tokens` with `group: "density"`.
+
+## Brand snapshot and contrast (DESIGN.md)
+
+For brand-level questions (primary color, typography scale, spacing, radius, WCAG contrast) request the `design-md` support-doc section: `get_shidoka_support_docs({ sections: ['design-md'] })`. This returns the packaged DESIGN.md snapshot.
+
+DESIGN.md is a portable, light-theme brand snapshot:
+
+- It is useful for brand grounding, prototyping in unfamiliar tools, and theming, and it ships standalone as `DESIGN.md` (also shipped in this bundle as `DESIGN.md`).
+- A dark-theme companion, `DESIGN.dark.md`, ships alongside it (same scales resolved to Shidoka's dark surfaces, with WCAG AA-verified component pairs). Use it when grounding dark-mode UI; pair the two files when supporting both themes.
+- It is **not** authority for page composition, shell structure, or any `kyn-*` component contract. For production work, prefer the canonical MCP payloads and the existing component library over re-implementing components from the snapshot.
+- Framework-neutral token exports (`design-tokens/shidoka.tailwind.json`, `design-tokens/shidoka.tokens.json`) are generated from the same source for Tailwind, Style Dictionary, and Figma tooling.
+
+## Charts
+
+`kd-chart` series colors come from `options.colorPalette` using a supported Shidoka palette name (default `categorical`), never from `var(--kd-color-*)` tokens or ad hoc CSS variable arrays.
+
+## skills/shidoka-ui/reference/no-mcp-fallback.md
+
+# Standalone mode — running the skill without live MCP
+
+The skill works in three MCP states (see the Authority model in SKILL.md). This file
+covers **state B** (misconfiguration to fix) and **state C** (the legitimate standalone
+path). Do not conflate them.
+
+## State B — configured/enabled but tools not callable this session
+
+This is a fault to repair, **not** a licence to improvise:
+
+1. Confirm the server is configured and enabled in the host UI. If it is enabled but its
+   tools are not callable in the current chat, it is "configured but not discoverable/callable
+   in this session" — reload the host editor and start a fresh chat. Empty MCP resource or
+   template lists alone do NOT mean access is missing.
+2. For full-page / UI-shell work, **stop and report the missing capability** rather than
+   emitting generic fallback markup. A required canonical tool that 404s mid-task is an
+   error to surface, not to route around.
+
+## State C — no MCP configured (skills-only install)
+
+This is a first-class path, not degraded guidance. The `skills` install profile ships this
+skill without the server on purpose; every hard rule and gate in SKILL.md still applies.
+Your authorities, in order:
+
+1. **`reference/` (this directory)** — `components-index.md` (component surface),
+   `tokens-and-brand.md` (tokens), `canonical-shell.md` (shell structure + acceptance
+   checklist), `patterns-and-audit.md` (compositions + audit rules). These are generated from
+   the same `custom-elements.json` the server uses and are **version-stamped** — check the
+   stamp against the consuming app's installed `@kyndryl-design-system/*` versions and note any
+   mismatch in your Phase 5 report (a mismatch means the snapshot may be stale; regenerate or
+   prefer the manifest).
+2. **`node_modules/@kyndryl-design-system/*/custom-elements.json`** — the machine-truth API for
+   every component (tags, attributes/properties, slots, events, cssProperties, cssParts). This
+   is Rung D's source of truth in standalone mode: read the component's entry before use.
+3. Shidoka Studio users can also connect the MCP server; see the Shidoka Studio docs
+
+Keep output canonical exactly as in MCP mode: only registered `kyn-*`/`kd-chart` elements,
+approved `shidoka-icons`, Foundation tokens for all values, the `kyn-ui-shell` → `kyn-header` /
+`main` / `kyn-footer` structure, and every side-effect import present.
+For a Compact or Dense request, set `data-kd-density="compact"` or `"dense"` on the page or
+region root (see Density in `tokens-and-brand.md`); never fake it with `padding`, `gap`,
+`--kd-spacing-*` / `--kd-density-*` overrides or smaller component `size` values. Run the standalone
+validator (`npx shidoka-studio-audit`) in Phase 4. Note in Phase 5 that the result was produced from the
+packaged snapshot rather than live MCP, so version-sensitive details should be spot-checked
+against `custom-elements.json`.
+
+## DESIGN.md
+
+---
+name: Shidoka
+version: alpha
+description: "Kyndryl Shidoka Design System - portable, standalone brand snapshot (DESIGN.md). A light-theme projection of brand color, typography, spacing, shape, elevation, and core component primitives for portability, prototyping, and theming. Not a replacement for the Shidoka Studio MCP payloads, which remain the authority for page composition and kyn-* component contracts."
+colors:
+  primary: "#2f808c"
+  primary-hover: "#215763"
+  primary-pressed: "#193d4b"
+  on-primary: "#ffffff"
+  secondary: "#ddf0f3"
+  destructive: "#891000"
+  page: "#fcfcfc"
+  surface: "#ffffff"
+  surface-subtle: "#f6f7f9"
+  border: "#dcdad8"
+  focus: "#3797a4"
+  text: "#3d3c3c"
+  text-secondary: "#6d6d6d"
+  text-tertiary: "#4f555b"
+  link: "#29707a"
+  link-hover: "#215763"
+  icon-destructive: "#cc1800"
+typography:
+  display:
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
+    fontSize: 3.5rem
+    fontWeight: 700
+    lineHeight: 4rem
+    letterSpacing: "-0.16px"
+  h1:
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
+    fontSize: 3rem
+    fontWeight: 700
+    lineHeight: 3.5rem
+    letterSpacing: "-0.16px"
+  h2:
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
+    fontSize: 2.25rem
+    fontWeight: 700
+    lineHeight: 2.75rem
+  h3:
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
+    fontSize: 1.75rem
+    fontWeight: 700
+    lineHeight: 2.25rem
+  title:
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
+    fontSize: 1.25rem
+    fontWeight: 500
+    lineHeight: 1.75rem
+  body-lg:
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
+    fontSize: 1.125rem
+    fontWeight: 400
+    lineHeight: 1.625rem
+  body:
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
+    fontSize: 1rem
+    fontWeight: 400
+    lineHeight: 1.5rem
+  body-sm:
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
+    fontSize: 0.875rem
+    fontWeight: 400
+    lineHeight: 1.125rem
+  label:
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
+    fontSize: 0.875rem
+    fontWeight: 500
+    lineHeight: 1.125rem
+  caption:
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
+    fontSize: 0.75rem
+    fontWeight: 400
+    lineHeight: 1rem
+  code:
+    fontFamily: "Roboto Mono, monospace"
+    fontSize: 0.875rem
+    fontWeight: 400
+    lineHeight: 1.125rem
+rounded:
+  none: 0
+  sm: 4px
+  md: 8px
+  lg: 12px
+  pill: 9999px
+spacing:
+  3xs: 2px
+  2xs: 4px
+  xs: 8px
+  sm: 12px
+  md: 16px
+  lg: 24px
+  xl: 32px
+  2xl: 48px
+  3xl: 64px
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.label}"
+    rounded: "{rounded.sm}"
+    padding: 12px
+  button-primary-hover:
+    backgroundColor: "{colors.primary-hover}"
+    textColor: "{colors.on-primary}"
+    rounded: "{rounded.sm}"
+    padding: 12px
+  button-secondary:
+    backgroundColor: "{colors.secondary}"
+    textColor: "{colors.text}"
+    typography: "{typography.label}"
+    rounded: "{rounded.sm}"
+    padding: 12px
+  button-destructive:
+    backgroundColor: "{colors.destructive}"
+    textColor: "{colors.on-primary}"
+    rounded: "{rounded.sm}"
+    padding: 12px
+  input:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    typography: "{typography.body}"
+    rounded: "{rounded.sm}"
+    padding: 12px
+  card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.md}"
+    padding: 24px
+---
+
+## Overview
+
+Shidoka is Kyndryl's enterprise design system: calm, high-contrast, and structured, with a confident teal (Spruce) brand color, the TWK Everett typeface, generous spacing, and restrained corner rounding. This DESIGN.md is a portable, light-theme snapshot of those brand foundations plus a few core component primitives. It exists so AI tools can produce on-brand Shidoka UI in environments where the Shidoka Studio MCP server is not available, and as a single shareable file for prototyping and customer theming.
+
+DESIGN.md accepts a single sRGB value per token, so this snapshot resolves Shidoka's theme-conditional tokens to their light-theme values. Shidoka Foundation defines full dark-theme values via CSS light-dark(); for dark mode, structural composition, and kyn-* component contracts use the Shidoka Studio MCP payloads and Foundation sources rather than this file.
+
+## Colors
+
+The palette centers on Spruce, the primary interactive color, with hover and pressed steps, a soft Spruce tint for secondary surfaces, and a dedicated destructive red. Neutrals cover the page background, card surfaces, borders, the focus ring, and a three-level text hierarchy. Use on-primary white for foreground on strong brand or destructive surfaces.
+
+- **primary** `#2f808c` from `--kd-color-spruce-50`: Primary brand and interactive color for primary actions and emphasis (Spruce).
+- **primary-hover** `#215763` from `--kd-color-background-button-primary-state-hover`: Primary interactive hover state.
+- **primary-pressed** `#193d4b` from `--kd-color-background-button-primary-state-pressed`: Primary interactive pressed state.
+- **on-primary** `#ffffff` from `--kd-color-neutral-white`: Foreground color used on primary, destructive, and other strong surfaces.
+- **secondary** `#ddf0f3` from `--kd-color-spruce-10`: Soft brand tint used for secondary button and subtle brand surfaces.
+- **destructive** `#891000` from `--kd-color-background-button-primary-destructive-default`: Destructive and danger action color.
+- **page** `#fcfcfc` from `--kd-color-background-page-default`: Default application page background.
+- **surface** `#ffffff` from `--kd-color-neutral-white`: Card, panel, and dashboard surface color.
+- **surface-subtle** `#f6f7f9` from `--kd-color-background-container-default`: Subtle container surface for nested or secondary panels.
+- **border** `#dcdad8` from `--kd-color-border-variants-light`: Default divider and border color.
+- **focus** `#3797a4` from `--kd-color-border-variants-focus`: Focus ring color for keyboard focus (Spruce 40).
+- **text** `#3d3c3c` from `--kd-color-text-level-primary`: Primary body-text color.
+- **text-secondary** `#6d6d6d` from `--kd-color-text-level-secondary`: Secondary and supporting text.
+- **text-tertiary** `#4f555b` from `--kd-color-text-level-tertiary`: Tertiary and muted text.
+- **link** `#29707a` from `--kd-color-text-link-level-default`: Default link text color.
+- **link-hover** `#215763` from `--kd-color-text-link-level-hover`: Link hover text color.
+- **icon-destructive** `#cc1800` from `--kd-color-icon-destructive`: Destructive and error icon color.
+
+## Typography
+
+Typography is anchored on TWK Everett for product UI, with Roboto Mono for code. The scale runs from a large display heading down through headings, a section title, body sizes, labels, captions, and code. Weights are regular (400), medium (500) for labels and emphasis, and bold (700) for headings.
+
+- **display**: font `TWK Everett, Helvetica, Arial, sans-serif`, size `3.5rem`, weight `700`, line height `4rem`.
+- **h1**: font `TWK Everett, Helvetica, Arial, sans-serif`, size `3rem`, weight `700`, line height `3.5rem`.
+- **h2**: font `TWK Everett, Helvetica, Arial, sans-serif`, size `2.25rem`, weight `700`, line height `2.75rem`.
+- **h3**: font `TWK Everett, Helvetica, Arial, sans-serif`, size `1.75rem`, weight `700`, line height `2.25rem`.
+- **title**: font `TWK Everett, Helvetica, Arial, sans-serif`, size `1.25rem`, weight `500`, line height `1.75rem`.
+- **body-lg**: font `TWK Everett, Helvetica, Arial, sans-serif`, size `1.125rem`, weight `400`, line height `1.625rem`.
+- **body**: font `TWK Everett, Helvetica, Arial, sans-serif`, size `1rem`, weight `400`, line height `1.5rem`.
+- **body-sm**: font `TWK Everett, Helvetica, Arial, sans-serif`, size `0.875rem`, weight `400`, line height `1.125rem`.
+- **label**: font `TWK Everett, Helvetica, Arial, sans-serif`, size `0.875rem`, weight `500`, line height `1.125rem`.
+- **caption**: font `TWK Everett, Helvetica, Arial, sans-serif`, size `0.75rem`, weight `400`, line height `1rem`.
+- **code**: font `Roboto Mono, monospace`, size `0.875rem`, weight `400`, line height `1.125rem`.
+
+## Layout
+
+Spacing follows a small, predictable scale from 2px to 64px for component padding and layout rhythm. The page gutter is 16px on small screens and 32px from the medium breakpoint up. Use the larger steps to separate major sections and the smaller steps for dense, control-level spacing.
+
+Spacing scale:
+
+- **3xs**: `2px`
+- **2xs**: `4px`
+- **xs**: `8px`
+- **sm**: `12px`
+- **md**: `16px`
+- **lg**: `24px`
+- **xl**: `32px`
+- **2xl**: `48px`
+- **3xl**: `64px`
+
+## Elevation & Depth
+
+Shidoka uses four soft, low-opacity shadow levels to signal depth without heavy drop shadows:
+
+- **level 1** (`0 1px 2px`): subtle separation for resting surfaces and dividers.
+- **level 2** (`0 2px 8px`): cards, widgets, and menus.
+- **level 3** (`0 2px 12px`): popovers and dropdowns layered above content.
+- **level 4** (`0 12px 16px`): modals and side drawers.
+
+Keep elevation purposeful: raise a surface one level at a time and reserve the highest levels for true overlays.
+
+## Shapes
+
+Corner rounding stays restrained: small radii for buttons and inputs, a medium radius for cards and surfaces, and a pill radius reserved for tags, badges, and avatars. Avoid heavy rounding; Shidoka reads as precise and enterprise-grade.
+
+Rounded scale:
+
+- **none**: `0`
+- **sm**: `4px`
+- **md**: `8px`
+- **lg**: `12px`
+- **pill**: `9999px`
+
+## Components
+
+- **button-primary**: Primary Shidoka button (resting state). Uses `backgroundColor` `{colors.primary}`, `textColor` `{colors.on-primary}`, `typography` `{typography.label}`, `rounded` `{rounded.sm}`, `padding` `12px`.
+- **button-primary-hover**: Primary Shidoka button hover state. Uses `backgroundColor` `{colors.primary-hover}`, `textColor` `{colors.on-primary}`, `rounded` `{rounded.sm}`, `padding` `12px`.
+- **button-secondary**: Secondary Shidoka button on a soft brand tint. Uses `backgroundColor` `{colors.secondary}`, `textColor` `{colors.text}`, `typography` `{typography.label}`, `rounded` `{rounded.sm}`, `padding` `12px`.
+- **button-destructive**: Destructive Shidoka button for dangerous actions. Uses `backgroundColor` `{colors.destructive}`, `textColor` `{colors.on-primary}`, `rounded` `{rounded.sm}`, `padding` `12px`.
+- **input**: Text input surface and resting border treatment. Uses `backgroundColor` `{colors.surface}`, `textColor` `{colors.text}`, `typography` `{typography.body}`, `rounded` `{rounded.sm}`, `padding` `12px`.
+- **card**: Card and widget surface container. Uses `backgroundColor` `{colors.surface}`, `textColor` `{colors.text}`, `rounded` `{rounded.md}`, `padding` `24px`.
+
+## Usage
+
+- For production work in a repo that has Shidoka installed, prefer the Shidoka Studio MCP payloads and the real @kyndryl-design-system component library over this snapshot.
+- Use DESIGN.md for blue-sky prototyping, unfamiliar vibe-coding tools, brand grounding, and customer or brand theming where the full design system is not wired up.
+- Reference tokens by their role (for example primary, surface, text) rather than hardcoding hex values, so output stays aligned if the palette evolves.
+
+## Do's and Don'ts
+
+Do use this file for brand grounding: the primary color and its states, the type scale, spacing and radius primitives, elevation, and core button/input/card token values. Do keep generated UI on the Spruce brand color and TWK Everett type. Do not treat this file as authority for page composition, app-shell structure, header/navigation, workspace switching, charts, or any kyn-* component contract, and do not re-implement Shidoka components from these primitives when the real component library is available - import and use the existing components instead.
+
+## Common mistakes
+
+- Generic AI slop: gradient buttons, all-caps headings, and decorative hover animations are off-brand. Shidoka is flat, calm, and high-contrast.
+- Wrong brand color: the primary is Spruce `#2f808c`, not a generic blue. Keep interactive emphasis on Spruce.
+- Re-creating components: do not rebuild buttons, inputs, tables, or shells from these primitives when the Shidoka component library is present; import the real components.
+- Low-contrast text: keep body text on the defined text colors against light surfaces; do not place mid-gray text on tinted surfaces.
+- Over-rounding and heavy shadows: use the restrained radius and elevation scales; avoid large border-radius or dark drop shadows.
+
+## DESIGN.dark.md
+
+---
+name: Shidoka (Dark)
+version: alpha
+description: "Kyndryl Shidoka Design System - portable, standalone dark-theme brand snapshot (DESIGN.dark.md). The dark-theme projection of the same brand color, typography, spacing, shape, elevation, and core component primitives as DESIGN.md. Not a replacement for the Shidoka Studio MCP payloads, which remain the authority for page composition and kyn-* component contracts."
+colors:
+  primary: "#29707a"
+  primary-hover: "#215763"
+  primary-pressed: "#193d4b"
+  on-primary: "#ffffff"
+  secondary: "#193d4b"
+  destructive: "#891000"
+  page: "#1d2125"
+  surface: "#2c3236"
+  surface-subtle: "#15191d"
+  border: "#41484d"
+  focus: "#3797a4"
+  text: "#f9f9f9"
+  text-secondary: "#dcdad8"
+  text-tertiary: "#3fadbd"
+  link: "#8ecfd9"
+  link-hover: "#2f808c"
+  icon-destructive: "#ff6b57"
+typography:
+  display:
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
+    fontSize: 3.5rem
+    fontWeight: 700
+    lineHeight: 4rem
+    letterSpacing: "-0.16px"
+  h1:
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
+    fontSize: 3rem
+    fontWeight: 700
+    lineHeight: 3.5rem
+    letterSpacing: "-0.16px"
+  h2:
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
+    fontSize: 2.25rem
+    fontWeight: 700
+    lineHeight: 2.75rem
+  h3:
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
+    fontSize: 1.75rem
+    fontWeight: 700
+    lineHeight: 2.25rem
+  title:
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
+    fontSize: 1.25rem
+    fontWeight: 500
+    lineHeight: 1.75rem
+  body-lg:
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
+    fontSize: 1.125rem
+    fontWeight: 400
+    lineHeight: 1.625rem
+  body:
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
+    fontSize: 1rem
+    fontWeight: 400
+    lineHeight: 1.5rem
+  body-sm:
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
+    fontSize: 0.875rem
+    fontWeight: 400
+    lineHeight: 1.125rem
+  label:
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
+    fontSize: 0.875rem
+    fontWeight: 500
+    lineHeight: 1.125rem
+  caption:
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
+    fontSize: 0.75rem
+    fontWeight: 400
+    lineHeight: 1rem
+  code:
+    fontFamily: "Roboto Mono, monospace"
+    fontSize: 0.875rem
+    fontWeight: 400
+    lineHeight: 1.125rem
+rounded:
+  none: 0
+  sm: 4px
+  md: 8px
+  lg: 12px
+  pill: 9999px
+spacing:
+  3xs: 2px
+  2xs: 4px
+  xs: 8px
+  sm: 12px
+  md: 16px
+  lg: 24px
+  xl: 32px
+  2xl: 48px
+  3xl: 64px
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.label}"
+    rounded: "{rounded.sm}"
+    padding: 12px
+  button-primary-hover:
+    backgroundColor: "{colors.primary-hover}"
+    textColor: "{colors.on-primary}"
+    rounded: "{rounded.sm}"
+    padding: 12px
+  button-secondary:
+    backgroundColor: "{colors.secondary}"
+    textColor: "{colors.text}"
+    typography: "{typography.label}"
+    rounded: "{rounded.sm}"
+    padding: 12px
+  button-destructive:
+    backgroundColor: "{colors.destructive}"
+    textColor: "{colors.on-primary}"
+    rounded: "{rounded.sm}"
+    padding: 12px
+  input:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    typography: "{typography.body}"
+    rounded: "{rounded.sm}"
+    padding: 12px
+  card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.md}"
+    padding: 24px
+---
+
+## Overview
+
+Shidoka is Kyndryl's enterprise design system: calm, high-contrast, and structured, with a confident teal (Spruce) brand color, the TWK Everett typeface, generous spacing, and restrained corner rounding. This is the dark-theme companion to DESIGN.md: the same brand foundations and core component primitives resolved to Shidoka's dark surfaces and on-dark text. It exists so AI tools can produce on-brand Shidoka dark-mode UI where the Shidoka Studio MCP server is not available, and as a single shareable file for dark-theme prototyping and customer theming. Pair it with the light DESIGN.md when supporting both themes.
+
+DESIGN.md accepts a single sRGB value per token, so this snapshot resolves Shidoka's theme-conditional tokens to their dark-theme values (the dark side of Shidoka Foundation's light-dark() tokens). It is the dark counterpart to the light DESIGN.md. For structural composition and kyn-* component contracts use the Shidoka Studio MCP payloads and Foundation sources rather than this file.
+
+## Colors
+
+On dark surfaces the palette keeps Spruce as the brand color but shifts interactive fills, links, and tertiary text to lighter Spruce steps for legibility. Neutrals invert to a deep page background, slightly elevated card surfaces, a recessed subtle container, and a light three-level text hierarchy. Use on-primary white for foreground on strong brand or destructive surfaces.
+
+- **primary** `#29707a` (light `#2f808c`): Primary brand and interactive color for primary actions and emphasis (Spruce).
+- **primary-hover** `#215763` (light `#215763`): Primary interactive hover state.
+- **primary-pressed** `#193d4b` (light `#193d4b`): Primary interactive pressed state.
+- **on-primary** `#ffffff` (light `#ffffff`): Foreground color used on primary, destructive, and other strong surfaces.
+- **secondary** `#193d4b` (light `#ddf0f3`): Soft brand tint used for secondary button and subtle brand surfaces.
+- **destructive** `#891000` (light `#891000`): Destructive and danger action color.
+- **page** `#1d2125` (light `#fcfcfc`): Default application page background.
+- **surface** `#2c3236` (light `#ffffff`): Card, panel, and dashboard surface color.
+- **surface-subtle** `#15191d` (light `#f6f7f9`): Subtle container surface for nested or secondary panels.
+- **border** `#41484d` (light `#dcdad8`): Default divider and border color.
+- **focus** `#3797a4` (light `#3797a4`): Focus ring color for keyboard focus (Spruce 40).
+- **text** `#f9f9f9` (light `#3d3c3c`): Primary body-text color.
+- **text-secondary** `#dcdad8` (light `#6d6d6d`): Secondary and supporting text.
+- **text-tertiary** `#3fadbd` (light `#4f555b`): Tertiary and muted text.
+- **link** `#8ecfd9` (light `#29707a`): Default link text color.
+- **link-hover** `#2f808c` (light `#215763`): Link hover text color.
+- **icon-destructive** `#ff6b57` (light `#cc1800`): Destructive and error icon color.
+
+## Typography
+
+Typography is anchored on TWK Everett for product UI, with Roboto Mono for code. The scale runs from a large display heading down through headings, a section title, body sizes, labels, captions, and code. Weights are regular (400), medium (500) for labels and emphasis, and bold (700) for headings.
+
+- **display**: font `TWK Everett, Helvetica, Arial, sans-serif`, size `3.5rem`, weight `700`, line height `4rem`.
+- **h1**: font `TWK Everett, Helvetica, Arial, sans-serif`, size `3rem`, weight `700`, line height `3.5rem`.
+- **h2**: font `TWK Everett, Helvetica, Arial, sans-serif`, size `2.25rem`, weight `700`, line height `2.75rem`.
+- **h3**: font `TWK Everett, Helvetica, Arial, sans-serif`, size `1.75rem`, weight `700`, line height `2.25rem`.
+- **title**: font `TWK Everett, Helvetica, Arial, sans-serif`, size `1.25rem`, weight `500`, line height `1.75rem`.
+- **body-lg**: font `TWK Everett, Helvetica, Arial, sans-serif`, size `1.125rem`, weight `400`, line height `1.625rem`.
+- **body**: font `TWK Everett, Helvetica, Arial, sans-serif`, size `1rem`, weight `400`, line height `1.5rem`.
+- **body-sm**: font `TWK Everett, Helvetica, Arial, sans-serif`, size `0.875rem`, weight `400`, line height `1.125rem`.
+- **label**: font `TWK Everett, Helvetica, Arial, sans-serif`, size `0.875rem`, weight `500`, line height `1.125rem`.
+- **caption**: font `TWK Everett, Helvetica, Arial, sans-serif`, size `0.75rem`, weight `400`, line height `1rem`.
+- **code**: font `Roboto Mono, monospace`, size `0.875rem`, weight `400`, line height `1.125rem`.
+
+## Layout
+
+Spacing follows a small, predictable scale from 2px to 64px for component padding and layout rhythm. The page gutter is 16px on small screens and 32px from the medium breakpoint up. Use the larger steps to separate major sections and the smaller steps for dense, control-level spacing.
+
+Spacing scale:
+
+- **3xs**: `2px`
+- **2xs**: `4px`
+- **xs**: `8px`
+- **sm**: `12px`
+- **md**: `16px`
+- **lg**: `24px`
+- **xl**: `32px`
+- **2xl**: `48px`
+- **3xl**: `64px`
+
+## Elevation & Depth
+
+Shidoka uses four soft, low-opacity shadow levels to signal depth without heavy drop shadows:
+
+- **level 1** (`0 1px 2px`): subtle separation for resting surfaces and dividers.
+- **level 2** (`0 2px 8px`): cards, widgets, and menus.
+- **level 3** (`0 2px 12px`): popovers and dropdowns layered above content.
+- **level 4** (`0 12px 16px`): modals and side drawers.
+
+Keep elevation purposeful: raise a surface one level at a time and reserve the highest levels for true overlays.
+
+## Shapes
+
+Corner rounding stays restrained: small radii for buttons and inputs, a medium radius for cards and surfaces, and a pill radius reserved for tags, badges, and avatars. Avoid heavy rounding; Shidoka reads as precise and enterprise-grade.
+
+Rounded scale:
+
+- **none**: `0`
+- **sm**: `4px`
+- **md**: `8px`
+- **lg**: `12px`
+- **pill**: `9999px`
+
+## Components
+
+- **button-primary**: Primary Shidoka button (resting state). Uses `backgroundColor` `{colors.primary}`, `textColor` `{colors.on-primary}`, `typography` `{typography.label}`, `rounded` `{rounded.sm}`, `padding` `12px`.
+- **button-primary-hover**: Primary Shidoka button hover state. Uses `backgroundColor` `{colors.primary-hover}`, `textColor` `{colors.on-primary}`, `rounded` `{rounded.sm}`, `padding` `12px`.
+- **button-secondary**: Secondary Shidoka button on a soft brand tint. Uses `backgroundColor` `{colors.secondary}`, `textColor` `{colors.text}`, `typography` `{typography.label}`, `rounded` `{rounded.sm}`, `padding` `12px`.
+- **button-destructive**: Destructive Shidoka button for dangerous actions. Uses `backgroundColor` `{colors.destructive}`, `textColor` `{colors.on-primary}`, `rounded` `{rounded.sm}`, `padding` `12px`.
+- **input**: Text input surface and resting border treatment. Uses `backgroundColor` `{colors.surface}`, `textColor` `{colors.text}`, `typography` `{typography.body}`, `rounded` `{rounded.sm}`, `padding` `12px`.
+- **card**: Card and widget surface container. Uses `backgroundColor` `{colors.surface}`, `textColor` `{colors.text}`, `rounded` `{rounded.md}`, `padding` `24px`.
+
+## Usage
+
+- For production work in a repo that has Shidoka installed, prefer the Shidoka Studio MCP payloads and the real @kyndryl-design-system component library over this snapshot.
+- Use DESIGN.md for blue-sky prototyping, unfamiliar vibe-coding tools, brand grounding, and customer or brand theming where the full design system is not wired up.
+- Reference tokens by their role (for example primary, surface, text) rather than hardcoding hex values, so output stays aligned if the palette evolves.
+
+## Do's and Don'ts
+
+Do use this file for brand grounding: the primary color and its states, the type scale, spacing and radius primitives, elevation, and core button/input/card token values. Do keep generated UI on the Spruce brand color and TWK Everett type. Do not treat this file as authority for page composition, app-shell structure, header/navigation, workspace switching, charts, or any kyn-* component contract, and do not re-implement Shidoka components from these primitives when the real component library is available - import and use the existing components instead.
+
+## Common mistakes
+
+- Generic AI slop: gradient buttons, all-caps headings, and decorative hover animations are off-brand. Shidoka is flat, calm, and high-contrast.
+- Wrong brand color: the primary is Spruce (`#29707a` on dark surfaces), not a generic blue. Keep interactive emphasis on Spruce.
+- Re-creating components: do not rebuild buttons, inputs, tables, or shells from these primitives when the Shidoka component library is present; import the real components.
+- Low-contrast text: keep body text on the defined text colors against dark surfaces; do not place mid-gray text on tinted surfaces.
+- Over-rounding and heavy shadows: use the restrained radius and elevation scales; avoid large border-radius or dark drop shadows.
+
+## components.json
+
+{
+  "source": "custom-elements.json",
+  "components": [
+    {
+      "name": "Accordion",
+      "tag": "kyn-accordion",
+      "summary": "Accordion component.",
+      "attributes": [
+        "showNumbers",
+        "startNumber",
+        "filledHeaders",
+        "compact",
+        "expandLabel",
+        "collapseLabel"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "AccordionItem",
+      "tag": "kyn-accordion-item",
+      "summary": "Accordion Item component. *",
+      "attributes": [
+        "opened",
+        "disabled"
+      ],
+      "slots": [
+        "icon",
+        "body",
+        "title",
+        "subtitle"
+      ],
+      "events": [
+        "on-toggle"
+      ]
+    },
+    {
+      "name": "AILaunchButton",
+      "tag": "kyn-ai-launch-btn",
+      "summary": "AI Assistant Launch Button.",
+      "attributes": [
+        "disabled"
+      ],
+      "slots": [],
+      "events": [
+        "on-click"
+      ]
+    },
+    {
+      "name": "AiLoaderWrapper",
+      "tag": "kyn-ai-loader",
+      "summary": "AI Loader (pure CSS/SVG).",
+      "attributes": [
+        "size",
+        "ariaLabel"
+      ],
+      "slots": [],
+      "events": []
+    },
+    {
+      "name": "AISourcesFeedback",
+      "tag": "kyn-ai-sources-feedback",
+      "summary": "AISourcesFeedback Component.",
+      "attributes": [
+        "sourcesOpened",
+        "feedbackOpened",
+        "sourcesDisabled",
+        "feedbackDisabled",
+        "revealAllSources",
+        "textStrings",
+        "closeText"
+      ],
+      "slots": [
+        "copy",
+        "sources",
+        "feedback-form"
+      ],
+      "events": [
+        "on-feedback-deselected",
+        "on-toggle"
+      ]
+    },
+    {
+      "name": "Avatar",
+      "tag": "kyn-avatar",
+      "summary": "User avatar.",
+      "attributes": [
+        "initials"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "Badge",
+      "tag": "kyn-badge",
+      "summary": "Badge.",
+      "attributes": [
+        "label",
+        "size",
+        "type",
+        "status",
+        "noTruncation",
+        "iconTitle",
+        "hideIcon"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "BlockCodeView",
+      "tag": "kyn-block-code-view",
+      "summary": "`<kyn-block-code-view>` component to display `<code>` snippets as standalone single-/multi-line block elements.",
+      "attributes": [
+        "darkTheme",
+        "language",
+        "lineNumbers",
+        "startLineNumber",
+        "maxHeight",
+        "flush",
+        "codeViewLabel",
+        "copyOptionVisible",
+        "codeViewExpandable",
+        "copyButtonText",
+        "copyButtonDescriptionAttr",
+        "codeSnippet",
+        "textStrings"
+      ],
+      "slots": [],
+      "events": [
+        "on-copy"
+      ]
+    },
+    {
+      "name": "Breadcrumbs",
+      "tag": "kyn-breadcrumbs",
+      "summary": "Breadcrumbs Component.",
+      "attributes": [],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "Button",
+      "tag": "kyn-button",
+      "summary": "Button component.",
+      "attributes": [
+        "description",
+        "type",
+        "kind",
+        "href",
+        "target",
+        "size",
+        "iconPosition",
+        "disabled",
+        "value",
+        "name",
+        "isFloating",
+        "showOnScroll",
+        "selected",
+        "formmethod",
+        "splitLayout"
+      ],
+      "slots": [
+        "unnamed",
+        "icon"
+      ],
+      "events": [
+        "on-click"
+      ]
+    },
+    {
+      "name": "FloatingContainer",
+      "tag": "kyn-button-float-container",
+      "summary": "Floating Container.",
+      "attributes": [],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "ButtonGroup",
+      "tag": "kyn-button-group",
+      "summary": "ButtonGroup component.",
+      "attributes": [
+        "kind",
+        "vertical",
+        "selectedIndex",
+        "totalPages",
+        "maxVisible",
+        "clickIncrementBy",
+        "textStrings"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": [
+        "on-change"
+      ]
+    },
+    {
+      "name": "Card",
+      "tag": "kyn-card",
+      "summary": "Card.",
+      "attributes": [
+        "type",
+        "href",
+        "rel",
+        "target",
+        "hideBorder",
+        "selectable",
+        "selected",
+        "aiConnected",
+        "highlight",
+        "compact",
+        "variant"
+      ],
+      "slots": [
+        "unnamed",
+        "leftIcon",
+        "inlineConfirm",
+        "selection-control"
+      ],
+      "events": [
+        "on-select",
+        "on-card-click"
+      ]
+    },
+    {
+      "name": "Checkbox",
+      "tag": "kyn-checkbox",
+      "summary": "Checkbox.",
+      "attributes": [
+        "value",
+        "disabled",
+        "readonly",
+        "notFocusable",
+        "visiblyHidden",
+        "indeterminate"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": [
+        "on-checkbox-change"
+      ]
+    },
+    {
+      "name": "CheckboxGroup",
+      "tag": "kyn-checkbox-group",
+      "summary": "Checkbox group container.",
+      "attributes": [
+        "value",
+        "name",
+        "invalidText",
+        "warnText",
+        "required",
+        "disabled",
+        "readonly",
+        "horizontal",
+        "selectAll",
+        "hideLegend",
+        "filterable",
+        "label",
+        "searchTerm",
+        "limitCheckboxes",
+        "limitCount",
+        "textStrings"
+      ],
+      "slots": [
+        "unnamed",
+        "tooltip",
+        "description"
+      ],
+      "events": [
+        "on-checkbox-group-change",
+        "on-search",
+        "on-limit-toggle"
+      ]
+    },
+    {
+      "name": "CheckboxSubgroup",
+      "tag": "kyn-checkbox-subgroup",
+      "summary": "Checkbox subgroup",
+      "attributes": [],
+      "slots": [
+        "unnamed",
+        "parent"
+      ],
+      "events": []
+    },
+    {
+      "name": "ColorInput",
+      "tag": "kyn-color-input",
+      "summary": "Color input.",
+      "attributes": [
+        "value",
+        "name",
+        "invalidText",
+        "warnText",
+        "label",
+        "caption",
+        "disabled",
+        "required",
+        "hideLabel",
+        "readonly",
+        "textStrings",
+        "autoComplete"
+      ],
+      "slots": [
+        "tooltip"
+      ],
+      "events": [
+        "on-input"
+      ]
+    },
+    {
+      "name": "DatePicker",
+      "tag": "kyn-date-picker",
+      "summary": "Datepicker: uses Flatpickr's datetime picker library -- `https://flatpickr.js.org`",
+      "attributes": [
+        "name",
+        "invalidText",
+        "value",
+        "warnText",
+        "valueFormat",
+        "label",
+        "hideLabel",
+        "locale",
+        "dateFormat",
+        "default-date",
+        "defaultErrorMessage",
+        "required",
+        "size",
+        "disable",
+        "enable",
+        "mode",
+        "caption",
+        "datePickerDisabled",
+        "readonly",
+        "twentyFourHourFormat",
+        "minDate",
+        "maxDate",
+        "allowManualInput",
+        "errorAriaLabel",
+        "errorTitle",
+        "warningAriaLabel",
+        "warningTitle",
+        "staticPosition",
+        "textStrings"
+      ],
+      "slots": [
+        "tooltip"
+      ],
+      "events": [
+        "on-change"
+      ]
+    },
+    {
+      "name": "DateRangePicker",
+      "tag": "kyn-date-range-picker",
+      "summary": "Date Range Picker: uses Flatpickr library, range picker implementation -- `https://flatpickr.js.org/examples/#range-calendar`",
+      "attributes": [
+        "name",
+        "value",
+        "invalidText",
+        "warnText",
+        "valueFormat",
+        "label",
+        "hideLabel",
+        "locale",
+        "dateFormat",
+        "default-date",
+        "rangeEditMode",
+        "defaultErrorMessage",
+        "disable",
+        "enable",
+        "caption",
+        "required",
+        "size",
+        "dateRangePickerDisabled",
+        "readonly",
+        "twentyFourHourFormat",
+        "minDate",
+        "allowManualInput",
+        "maxDate",
+        "errorAriaLabel",
+        "errorTitle",
+        "warningAriaLabel",
+        "warningTitle",
+        "staticPosition",
+        "textStrings"
+      ],
+      "slots": [
+        "tooltip"
+      ],
+      "events": [
+        "on-change"
+      ]
+    },
+    {
+      "name": "Divider",
+      "tag": "kyn-divider",
+      "summary": "Divider Component.",
+      "attributes": [
+        "vertical",
+        "drag-handle",
+        "decorative",
+        "resizeLabel",
+        "dragging",
+        "hideHairline",
+        "inverted-handle"
+      ],
+      "slots": [],
+      "events": []
+    },
+    {
+      "name": "Dropdown",
+      "tag": "kyn-dropdown",
+      "summary": "Dropdown.",
+      "attributes": [
+        "value",
+        "name",
+        "invalidText",
+        "warnText",
+        "label",
+        "size",
+        "kind",
+        "inline",
+        "caption",
+        "placeholder",
+        "open",
+        "searchable",
+        "searchThreshold",
+        "enhanced",
+        "readonly",
+        "filterSearch",
+        "multiple",
+        "required",
+        "hideLabel",
+        "disabled",
+        "hideTags",
+        "limitCount",
+        "selectAll",
+        "selectAllText",
+        "menuMinWidth",
+        "openDirection",
+        "textStrings",
+        "allowAddOption",
+        "fixedPosition",
+        "preventDuplicateAddOption",
+        "allowDuplicateSelections",
+        "searchText"
+      ],
+      "slots": [
+        "unnamed",
+        "tooltip",
+        "anchor",
+        "add-option-input",
+        "add-option-button"
+      ],
+      "events": [
+        "kind-changed",
+        "on-change",
+        "on-search",
+        "on-clear-all",
+        "on-add-option"
+      ]
+    },
+    {
+      "name": "DropdownCategory",
+      "tag": "kyn-dropdown-category",
+      "summary": "Dropdown category.",
+      "attributes": [],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "DropdownOption",
+      "tag": "kyn-dropdown-option",
+      "summary": "Dropdown option.",
+      "attributes": [
+        "value",
+        "disabled",
+        "allowAddOption",
+        "removable",
+        "indeterminate",
+        "readonly",
+        "role",
+        "aria-selected"
+      ],
+      "slots": [
+        "unnamed",
+        "icon"
+      ],
+      "events": [
+        "on-click",
+        "on-remove-option"
+      ]
+    },
+    {
+      "name": "TableEmptyRow",
+      "tag": "kyn-empty-tr",
+      "summary": "`kyn-empty-tr` Web Component.\n\nDesigned to display an empty state row in a table.",
+      "attributes": [
+        "colspan"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "EnhancedDropdownOption",
+      "tag": "kyn-enhanced-dropdown-option",
+      "summary": "Enhanced Dropdown option with rich content support.",
+      "attributes": [
+        "value",
+        "disabled",
+        "readonly",
+        "allowAddOption",
+        "removable",
+        "indeterminate",
+        "role",
+        "aria-selected"
+      ],
+      "slots": [
+        "icon",
+        "title",
+        "tag",
+        "description",
+        "optionType",
+        "unnamed"
+      ],
+      "events": [
+        "on-click",
+        "on-remove-option",
+        "on-blur"
+      ]
+    },
+    {
+      "name": "ErrorBlock",
+      "tag": "kyn-error-block",
+      "summary": "Error block.",
+      "attributes": [
+        "titleText"
+      ],
+      "slots": [
+        "unnamed",
+        "image",
+        "actions"
+      ],
+      "events": []
+    },
+    {
+      "name": "TableExpandedRow",
+      "tag": "kyn-expanded-tr",
+      "summary": "`kyn-expanded-tr` Web Component.\n\nDesigned to display additional details for a row in a table.\nThe row is expandable and can be expanded/collapsed by toggling the plus/minus icons.",
+      "attributes": [
+        "colspan",
+        "expanded"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "FileUploader",
+      "tag": "kyn-file-uploader",
+      "summary": "File Uploader.",
+      "attributes": [
+        "name",
+        "accept",
+        "multiple",
+        "textStrings",
+        "maxFileSize",
+        "disabled",
+        "validFiles",
+        "invalidFiles"
+      ],
+      "slots": [
+        "upload-status"
+      ],
+      "events": [
+        "selected-files"
+      ]
+    },
+    {
+      "name": "FileUploaderListContainer",
+      "tag": "kyn-file-uploader-list-container",
+      "summary": "File Uploader List Container",
+      "attributes": [
+        "titleText",
+        "textStrings"
+      ],
+      "slots": [
+        "unnamed",
+        "action-button"
+      ],
+      "events": []
+    },
+    {
+      "name": "Footer",
+      "tag": "kyn-footer",
+      "summary": "The global Footer component.",
+      "attributes": [
+        "rootUrl",
+        "logoAriaLabel"
+      ],
+      "slots": [
+        "unnamed",
+        "logo",
+        "copyright"
+      ],
+      "events": [
+        "on-root-link-click"
+      ]
+    },
+    {
+      "name": "GlobalFilter",
+      "tag": "kyn-global-filter",
+      "summary": "DEPRECATED. See [Patterns/Search & Action Bar](/docs/patterns-search-action-bar--docs).",
+      "attributes": [],
+      "slots": [
+        "unnamed",
+        "actions",
+        "tags"
+      ],
+      "events": []
+    },
+    {
+      "name": "Header",
+      "tag": "kyn-header",
+      "summary": "The global Header component.",
+      "attributes": [
+        "rootUrl",
+        "appTitle"
+      ],
+      "slots": [
+        "unnamed",
+        "logo",
+        "left",
+        "center"
+      ],
+      "events": [
+        "on-menu-toggle",
+        "on-root-link-click"
+      ]
+    },
+    {
+      "name": "HeaderCategories",
+      "tag": "kyn-header-categories",
+      "summary": "Header categories wrapper for mega menu.",
+      "attributes": [
+        "activeMegaTabId",
+        "activeMegaCategoryId",
+        "maxRootLinks",
+        "limit-root-links",
+        "layout",
+        "maxColumns",
+        "fixed-column-widths",
+        "show-category-icons",
+        "hide-category-dividers",
+        "textStrings",
+        "detailLinksPerColumn"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": [
+        "on-column-count-change",
+        "on-nav-change"
+      ]
+    },
+    {
+      "name": "HeaderCategory",
+      "tag": "kyn-header-category",
+      "summary": "Header link category",
+      "attributes": [
+        "heading",
+        "leftPadding",
+        "showDivider"
+      ],
+      "slots": [
+        "unnamed",
+        "icon",
+        "more"
+      ],
+      "events": [
+        "on-more-click"
+      ]
+    },
+    {
+      "name": "HeaderDivider",
+      "tag": "kyn-header-divider",
+      "summary": "Header divider",
+      "attributes": [],
+      "slots": [],
+      "events": []
+    },
+    {
+      "name": "HeaderFlyout",
+      "tag": "kyn-header-flyout",
+      "summary": "Component for header flyout items.",
+      "attributes": [
+        "open",
+        "anchorLeft",
+        "hideArrow",
+        "label",
+        "hideMenuLabel",
+        "hideButtonLabel",
+        "assistive-text",
+        "href",
+        "backText",
+        "noPadding"
+      ],
+      "slots": [
+        "unnamed",
+        "button"
+      ],
+      "events": []
+    },
+    {
+      "name": "HeaderFlyouts",
+      "tag": "kyn-header-flyouts",
+      "summary": "Container for header-flyout components.",
+      "attributes": [
+        "open"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "HeaderLink",
+      "tag": "kyn-header-link",
+      "summary": "Component for navigation links within the Header.",
+      "attributes": [
+        "href",
+        "target",
+        "rel",
+        "isActive",
+        "divider",
+        "searchLabel",
+        "searchThreshold",
+        "linksPerColumn",
+        "hideSearch",
+        "backText",
+        "leftPadding",
+        "truncate",
+        "full-width-flyout"
+      ],
+      "slots": [
+        "unnamed",
+        "links",
+        "icon"
+      ],
+      "events": [
+        "on-click"
+      ]
+    },
+    {
+      "name": "HeaderNav",
+      "tag": "kyn-header-nav",
+      "summary": "Container for header navigation links.",
+      "attributes": [
+        "auto-open-flyout",
+        "truncate-links"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": [
+        "on-nav-toggle"
+      ]
+    },
+    {
+      "name": "HeaderNotificationPanel",
+      "tag": "kyn-header-notification-panel",
+      "summary": "Component for notification panel within the Header.",
+      "attributes": [
+        "panelTitle",
+        "panelFooterBtnText",
+        "hidePanelFooter"
+      ],
+      "slots": [
+        "menu-slot",
+        "unnamed"
+      ],
+      "events": [
+        "on-footer-btn-click"
+      ]
+    },
+    {
+      "name": "HeaderPanelLink",
+      "tag": "kyn-header-panel-link",
+      "summary": "Header fly-out panel link.",
+      "attributes": [
+        "href",
+        "target",
+        "rel"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": [
+        "on-click"
+      ]
+    },
+    {
+      "name": "TableHeaderRow",
+      "tag": "kyn-header-tr",
+      "summary": "`kyn-header-tr` Web Component.\n\nThe `<kyn-header-tr>` component is designed to function as the\nheader row within a table that's part of Shidoka's design system.",
+      "attributes": [
+        "expandableColumnWidth",
+        "multiSelectColumnWidth",
+        "selectAllItemsText",
+        "selectAllTooltipText",
+        "selectAllAssistiveText",
+        "clearSelectionText",
+        "disableClearSelection",
+        "rowId",
+        "selected",
+        "checkboxSelection",
+        "dense",
+        "unread",
+        "locked",
+        "expandable",
+        "expanded",
+        "disabled",
+        "preventHighlight",
+        "dimmed",
+        "textStrings"
+      ],
+      "slots": [
+        "unnamed",
+        "expand-placeholder"
+      ],
+      "events": [
+        "on-bulkselect-all",
+        "on-header-checkbox-toggle",
+        "on-row-select",
+        "table-row-expando-beingtoggled",
+        "table-row-expando-toggled"
+      ]
+    },
+    {
+      "name": "HeaderUserProfile",
+      "tag": "kyn-header-user-profile",
+      "summary": "Header user profile.",
+      "attributes": [
+        "name",
+        "subtitle",
+        "email",
+        "profileLink",
+        "profileLinkText"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": [
+        "on-profile-link-click"
+      ]
+    },
+    {
+      "name": "HealthIndicator",
+      "tag": "kyn-health-indicator",
+      "summary": "Health Indicator.\nCompact status meter for service or resource health.",
+      "attributes": [
+        "label",
+        "status",
+        "value",
+        "hideLabel"
+      ],
+      "slots": [],
+      "events": []
+    },
+    {
+      "name": "IconSelector",
+      "tag": "kyn-icon-selector",
+      "summary": "Icon Selector - A checkbox-style toggle using icons for visual states.\nPrimarily designed for favorite/unfavorite functionality.",
+      "attributes": [
+        "checked",
+        "value",
+        "checkedLabel",
+        "uncheckedLabel",
+        "disabled",
+        "onlyVisibleOnHover",
+        "persistWhenChecked",
+        "animateSelection"
+      ],
+      "slots": [
+        "icon-unchecked",
+        "icon-checked"
+      ],
+      "events": [
+        "on-change"
+      ]
+    },
+    {
+      "name": "IconSelectorGroup",
+      "tag": "kyn-icon-selector-group",
+      "summary": "Icon Selector Group - A container for managing multiple icon selectors with multi-select functionality.",
+      "attributes": [
+        "value",
+        "disabled",
+        "direction",
+        "onlyVisibleOnHover",
+        "persistWhenChecked",
+        "animateSelection"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": [
+        "on-change"
+      ]
+    },
+    {
+      "name": "InformationalCardSkeleton",
+      "tag": "kyn-info-card-skeleton",
+      "summary": "`kyn-info-card-skeleton` Web Component.\nA skeleton loading state for the informational card component that mirrors its structure.",
+      "attributes": [
+        "lines",
+        "thumbnailVisible"
+      ],
+      "slots": [],
+      "events": []
+    },
+    {
+      "name": "InlineCodeView",
+      "tag": "kyn-inline-code-view",
+      "summary": "`<kyn-inline-code-view>` component to display code snippets inline within HTML content.",
+      "attributes": [
+        "darkTheme",
+        "snippetFontSize"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "InlineConfirm",
+      "tag": "kyn-inline-confirm",
+      "summary": "InlineConfirm component.",
+      "attributes": [
+        "destructive",
+        "anchorText",
+        "confirmText",
+        "cancelText",
+        "openRight"
+      ],
+      "slots": [
+        "unnamed",
+        "confirmIcon"
+      ],
+      "events": [
+        "on-confirm"
+      ]
+    },
+    {
+      "name": "Link",
+      "tag": "kyn-link",
+      "summary": "Component for navigation links.",
+      "attributes": [
+        "href",
+        "target",
+        "kind",
+        "size",
+        "rel",
+        "disabled",
+        "standalone",
+        "iconLeft",
+        "linkFontWeight",
+        "animationInactive",
+        "truncate"
+      ],
+      "slots": [
+        "unnamed",
+        "icon"
+      ],
+      "events": [
+        "on-click"
+      ]
+    },
+    {
+      "name": "Loader",
+      "tag": "kyn-loader",
+      "summary": "Loader.",
+      "attributes": [
+        "stopped",
+        "overlay"
+      ],
+      "slots": [],
+      "events": [
+        "on-start",
+        "on-stop"
+      ]
+    },
+    {
+      "name": "LoaderInline",
+      "tag": "kyn-loader-inline",
+      "summary": "Inline Loader.",
+      "attributes": [
+        "status"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": [
+        "on-start",
+        "on-stop"
+      ]
+    },
+    {
+      "name": "LocalNav",
+      "tag": "kyn-local-nav",
+      "summary": "The global Side Navigation component.",
+      "attributes": [
+        "pinned",
+        "manual-toggle-variant",
+        "collapsed-by-default",
+        "textStrings"
+      ],
+      "slots": [
+        "unnamed",
+        "search"
+      ],
+      "events": [
+        "on-toggle"
+      ]
+    },
+    {
+      "name": "LocalNavDivider",
+      "tag": "kyn-local-nav-divider",
+      "summary": "Local Nav divider",
+      "attributes": [
+        "heading"
+      ],
+      "slots": [],
+      "events": []
+    },
+    {
+      "name": "LocalNavLink",
+      "tag": "kyn-local-nav-link",
+      "summary": "Link component for use in the global Side Navigation component.",
+      "attributes": [
+        "href",
+        "expanded",
+        "active",
+        "disabled",
+        "backText",
+        "leftPadding"
+      ],
+      "slots": [
+        "unnamed",
+        "icon",
+        "links"
+      ],
+      "events": [
+        "on-link-active",
+        "on-click"
+      ]
+    },
+    {
+      "name": "MetaData",
+      "tag": "kyn-meta-data",
+      "summary": "MetaData component.",
+      "attributes": [
+        "horizontal",
+        "noBackground",
+        "noPadding",
+        "scrollableContent"
+      ],
+      "slots": [
+        "icon",
+        "label",
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "Modal",
+      "tag": "kyn-modal",
+      "summary": "Modal.",
+      "attributes": [
+        "open",
+        "size",
+        "titleText",
+        "labelText",
+        "okText",
+        "cancelText",
+        "destructive",
+        "okDisabled",
+        "secondaryDisabled",
+        "hideFooter",
+        "secondaryButtonText",
+        "showSecondaryButton",
+        "secondaryDestructive",
+        "hideCancelButton",
+        "closeText",
+        "gradientBackground",
+        "aiConnected",
+        "disableScroll",
+        "disableBackgroundClick"
+      ],
+      "slots": [
+        "unnamed",
+        "anchor",
+        "header-inline",
+        "footer"
+      ],
+      "events": [
+        "on-close",
+        "on-open"
+      ]
+    },
+    {
+      "name": "MultiInputField",
+      "tag": "kyn-multi-input-field",
+      "summary": "Multi-input field component.",
+      "attributes": [
+        "name",
+        "invalidText",
+        "warnText",
+        "label",
+        "caption",
+        "inputType",
+        "required",
+        "placeholder",
+        "disabled",
+        "readonly",
+        "hideLabel",
+        "autoSuggestionDisabled",
+        "validationsDisabled",
+        "customSuggestions",
+        "maxItems",
+        "textStrings",
+        "hideIcon",
+        "pattern",
+        "itemStatusMap"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": [
+        "on-input",
+        "on-change"
+      ]
+    },
+    {
+      "name": "Notification",
+      "tag": "kyn-notification",
+      "summary": "Notification component.",
+      "attributes": [
+        "notificationTitle",
+        "notificationSubtitle",
+        "timeStamp",
+        "href",
+        "target",
+        "tagStatus",
+        "type",
+        "textStrings",
+        "closeBtnDescription",
+        "assistiveNotificationTypeText",
+        "notificationRole",
+        "statusLabel",
+        "unRead",
+        "hideCloseButton",
+        "timeout"
+      ],
+      "slots": [
+        "unnamed",
+        "actions",
+        "icon"
+      ],
+      "events": [
+        "on-notification-click",
+        "on-close"
+      ]
+    },
+    {
+      "name": "NotificationContainer",
+      "tag": "kyn-notification-container",
+      "summary": "Notification container component for Toast notification.\nUsage is limited for <kyn-notification type=\"toast\">..</kyn-notification>",
+      "attributes": [
+        "bottom"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "NumberInput",
+      "tag": "kyn-number-input",
+      "summary": "Number input.\n\nIntegers outside `Number.MAX_SAFE_INTEGER` (±9007199254740991) are not exact\nin JavaScript. The typed digits are kept, but the field is marked invalid\nbecause the emitted `Number` no longer matches. Set `min`/`max` for native\nrange validation of application limits. Set `integer` to block decimal\nseparators and exponential notation; remaining decimals still use native\n`step` / `badInput` validation.",
+      "attributes": [
+        "name",
+        "invalidText",
+        "warnText",
+        "label",
+        "size",
+        "placeholder",
+        "required",
+        "disabled",
+        "readonly",
+        "caption",
+        "max",
+        "min",
+        "allowEmpty",
+        "integer",
+        "step",
+        "hideLabel",
+        "inline",
+        "inlineBorder",
+        "textStrings"
+      ],
+      "slots": [
+        "tooltip"
+      ],
+      "events": [
+        "on-change",
+        "on-input"
+      ]
+    },
+    {
+      "name": "OverflowMenu",
+      "tag": "kyn-overflow-menu",
+      "summary": "Overflow Menu.\n\nNested selections notify this menu with a new `on-click` event sharing\n`detail.origEvent`. Its `composedPath()` excludes the selected item.\nListen on individual items to identify selections; stopping their event\npropagation prevents menu notification and automatic closure.",
+      "attributes": [
+        "open",
+        "kind",
+        "anchorRight",
+        "backButtonText",
+        "verticalDots",
+        "fixed",
+        "assistiveText"
+      ],
+      "slots": [
+        "icon",
+        "unnamed"
+      ],
+      "events": [
+        "kind-changed",
+        "on-toggle"
+      ]
+    },
+    {
+      "name": "OverflowMenuItem",
+      "tag": "kyn-overflow-menu-item",
+      "summary": "Overflow Menu Item.\n\nNested `on-click` events are stopped at the submenu slot and relayed to the\nmenu, skipping ancestor item bubble-phase listeners, but not capture listeners.",
+      "attributes": [
+        "href",
+        "destructive",
+        "disabled",
+        "description",
+        "kind"
+      ],
+      "slots": [
+        "unnamed",
+        "submenu",
+        "tooltip"
+      ],
+      "events": [
+        "open-submenu",
+        "on-click"
+      ]
+    },
+    {
+      "name": "PageTitle",
+      "tag": "kyn-page-title",
+      "summary": "Page Title\n\nIf the contextual variant is used to trigger navigation, consider using anchor elements instead, as buttons do not convey destination information to assistive technology users.",
+      "attributes": [
+        "headLine",
+        "pageTitle",
+        "subTitle",
+        "truncateTitle",
+        "type",
+        "aiConnected",
+        "contextual",
+        "open"
+      ],
+      "slots": [
+        "icon",
+        "unnamed"
+      ],
+      "events": [
+        "on-change"
+      ]
+    },
+    {
+      "name": "PageTitleOption",
+      "tag": "kyn-pagetitle-option",
+      "summary": "Page title contextual dropdown option.",
+      "attributes": [
+        "value",
+        "selected"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "Pagination",
+      "tag": "kyn-pagination",
+      "summary": "`kyn-pagination` Web Component.\n\nA component that provides pagination functionality, enabling the user to\nnavigate through large datasets by splitting them into discrete chunks.\nIntegrates with other utility components like items range display, page size dropdown,\nand navigation buttons.",
+      "attributes": [
+        "count",
+        "pageNumber",
+        "pageSize",
+        "pageSizeOptions",
+        "pageSizeDropdownLabel",
+        "pageNumberLabel",
+        "hideItemsRange",
+        "hidePageSizeDropdown",
+        "hideNavigationButtons",
+        "openDirection",
+        "textStrings"
+      ],
+      "slots": [],
+      "events": [
+        "on-page-size-change",
+        "on-page-number-change"
+      ]
+    },
+    {
+      "name": "PaginationItemsRange",
+      "tag": "kyn-pagination-items-range",
+      "summary": "`kyn-pagination-items-range` Web Component.\n\nThis component is responsible for displaying the range of items being displayed\nin the context of pagination. It shows which items (by number) are currently visible\nand the total number of items.",
+      "attributes": [
+        "count",
+        "pageNumber",
+        "pageSize"
+      ],
+      "slots": [],
+      "events": []
+    },
+    {
+      "name": "PaginationNavigationButtons",
+      "tag": "kyn-pagination-navigation-buttons",
+      "summary": "`kyn-pagination-navigation-buttons` Web Component.\n\nThis component provides navigational controls for pagination.\nIt includes back and next buttons, along with displaying the current page and total pages.",
+      "attributes": [
+        "pageNumber",
+        "numberOfPages",
+        "openDirection"
+      ],
+      "slots": [],
+      "events": [
+        "on-page-number-change"
+      ]
+    },
+    {
+      "name": "PaginationPageSizeDropdown",
+      "tag": "kyn-pagination-page-size-dropdown",
+      "summary": "`kyn-pagination-page-size-dropdown` Web Component.\n\nThis component provides a dropdown to select the page size for pagination.\nIt emits events when the selected page size changes.",
+      "attributes": [
+        "pageSize",
+        "openDirection"
+      ],
+      "slots": [],
+      "events": [
+        "on-page-size-change"
+      ]
+    },
+    {
+      "name": "PaginationSkeleton",
+      "tag": "kyn-pagination-skeleton",
+      "summary": "`kyn-pagination-skeleton` Web Component.",
+      "attributes": [
+        "hideItemsRange",
+        "hidePageSizeDropdown",
+        "hideNavigationButtons"
+      ],
+      "slots": [],
+      "events": []
+    },
+    {
+      "name": "Popover",
+      "tag": "kyn-popover",
+      "summary": "Popover component.\n\nTwo positioning modes are available:\n- anchor: positioned relative to an anchor slot element\n- floating: manually positioned via top/left/bottom/right properties\n\nFor anchor mode, the popover will be positioned relative to the anchor element\nbased on the direction property. The position can be fixed or absolute.\n\nFor floating (manual) mode, set triggerType=\"none\" and use top/left/bottom/right\nproperties to position the popover.",
+      "attributes": [
+        "direction",
+        "positionType",
+        "launchBehavior",
+        "linkHref",
+        "footerLinkOnly",
+        "linkTarget",
+        "size",
+        "offsetDistance",
+        "shiftPadding",
+        "triggerType",
+        "arrowPosition",
+        "animationDuration",
+        "top",
+        "left",
+        "bottom",
+        "right",
+        "destructive",
+        "zIndex",
+        "responsivePosition",
+        "titleText",
+        "labelText",
+        "okText",
+        "cancelText",
+        "closeText",
+        "popoverAriaLabel",
+        "secondaryButtonText",
+        "showSecondaryButton",
+        "tertiaryButtonText",
+        "showTertiaryButton",
+        "footerLinkText",
+        "footerLinkHref",
+        "footerLinkTarget",
+        "hideFooter"
+      ],
+      "slots": [
+        "unnamed",
+        "anchor",
+        "footerLink"
+      ],
+      "events": [
+        "on-close",
+        "on-open"
+      ]
+    },
+    {
+      "name": "ProgressBar",
+      "tag": "kyn-progress-bar",
+      "summary": "Progress bar component.",
+      "attributes": [
+        "showInlineLoadStatus",
+        "showActiveHelperText",
+        "progressBarId",
+        "status",
+        "value",
+        "max",
+        "label",
+        "helperText",
+        "unit",
+        "hideLabel",
+        "hidePercentageValue"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "QueryBuilderGroup",
+      "tag": "kyn-qb-group",
+      "summary": "Query Builder Group component.\nRepresents a group of rules with a combinator (AND/OR).",
+      "attributes": [
+        "group",
+        "fields",
+        "combinators",
+        "path",
+        "depth",
+        "maxDepth",
+        "isRoot",
+        "showCloneButton",
+        "showLockButton",
+        "hideGroupBtn",
+        "disableDragAndDrop",
+        "disabled",
+        "siblingCount",
+        "textStrings",
+        "size",
+        "searchThreshold"
+      ],
+      "slots": [],
+      "events": [
+        "on-group-remove",
+        "on-group-clone",
+        "on-group-lock",
+        "on-group-change",
+        "on-item-move"
+      ]
+    },
+    {
+      "name": "QueryBuilderRule",
+      "tag": "kyn-qb-rule",
+      "summary": "Query Builder Rule component.\nRepresents a single condition in the query (field + operator + value).",
+      "attributes": [
+        "rule",
+        "fields",
+        "isLast",
+        "showCloneButton",
+        "showLockButton",
+        "disableDragAndDrop",
+        "disabled",
+        "index",
+        "parentPath",
+        "siblingCount",
+        "textStrings",
+        "size",
+        "searchThreshold"
+      ],
+      "slots": [],
+      "events": [
+        "on-rule-change",
+        "on-rule-add",
+        "on-rule-remove",
+        "on-rule-clone",
+        "on-rule-lock"
+      ]
+    },
+    {
+      "name": "QueryBuilder",
+      "tag": "kyn-query-builder",
+      "summary": "Query Builder component.\nA visual query builder for constructing complex filter conditions.",
+      "attributes": [
+        "query",
+        "fields",
+        "showCloneButtons",
+        "showLockButtons",
+        "hideGroupBtn",
+        "maxDepth",
+        "disableDragAndDrop",
+        "disabled",
+        "size",
+        "searchThreshold",
+        "textStrings"
+      ],
+      "slots": [
+        "header"
+      ],
+      "events": [
+        "on-query-change"
+      ]
+    },
+    {
+      "name": "RadioButton",
+      "tag": "kyn-radio-button",
+      "summary": "Radio button.",
+      "attributes": [
+        "value",
+        "disabled",
+        "readonly",
+        "size"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": [
+        "on-radio-change"
+      ]
+    },
+    {
+      "name": "RadioButtonGroup",
+      "tag": "kyn-radio-button-group",
+      "summary": "Radio button group container.",
+      "attributes": [
+        "value",
+        "name",
+        "invalidText",
+        "warnText",
+        "label",
+        "required",
+        "disabled",
+        "readonly",
+        "horizontal",
+        "hideLabel",
+        "textStrings"
+      ],
+      "slots": [
+        "unnamed",
+        "description",
+        "tooltip"
+      ],
+      "events": [
+        "on-radio-group-change"
+      ]
+    },
+    {
+      "name": "Search",
+      "tag": "kyn-search",
+      "summary": "Search",
+      "attributes": [
+        "name",
+        "label",
+        "expandable",
+        "value",
+        "size",
+        "disabled",
+        "suggestions",
+        "searchHistory",
+        "expandableSearchBtnDescription",
+        "assistiveTextStrings",
+        "enableSearchHistory"
+      ],
+      "slots": [],
+      "events": [
+        "on-input"
+      ]
+    },
+    {
+      "name": "SegmentedControl",
+      "tag": "kyn-segmented-control",
+      "summary": "Segmented control. Shows up to five options in one track.\nEach segment is as wide as the longest label.\nUse `multiple` to allow more than one selected segment.",
+      "attributes": [
+        "size",
+        "multiple",
+        "description"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": [
+        "on-change"
+      ]
+    },
+    {
+      "name": "SegmentedControlItem",
+      "tag": "kyn-segmented-control-item",
+      "summary": "One option inside `kyn-segmented-control`.",
+      "attributes": [
+        "value",
+        "selected",
+        "disabled",
+        "iconPosition"
+      ],
+      "slots": [
+        "unnamed",
+        "icon"
+      ],
+      "events": [
+        "on-segment-content-change",
+        "on-segment-select"
+      ]
+    },
+    {
+      "name": "SideDrawer",
+      "tag": "kyn-side-drawer",
+      "summary": "Side Drawer.",
+      "attributes": [
+        "open",
+        "size",
+        "titleText",
+        "labelText",
+        "submitBtnText",
+        "cancelBtnText",
+        "closeBtnDescription",
+        "submitBtnDisabled",
+        "gradientBackground",
+        "hideFooter",
+        "destructive",
+        "secondaryButtonText",
+        "showSecondaryButton",
+        "secondaryDestructive",
+        "secondaryBtnDisabled",
+        "hideCancelButton",
+        "aiConnected",
+        "noBackdrop",
+        "resizable",
+        "disableBackgroundClick"
+      ],
+      "slots": [
+        "unnamed",
+        "anchor",
+        "label"
+      ],
+      "events": [
+        "on-resize",
+        "on-close",
+        "on-open"
+      ]
+    },
+    {
+      "name": "Skeleton",
+      "tag": "kyn-skeleton",
+      "summary": "",
+      "attributes": [
+        "shape",
+        "size",
+        "width",
+        "height",
+        "lines",
+        "inline",
+        "aiConnected"
+      ],
+      "slots": [],
+      "events": []
+    },
+    {
+      "name": "SliderInput",
+      "tag": "kyn-slider-input",
+      "summary": "Slider Input.",
+      "attributes": [
+        "value",
+        "name",
+        "invalidText",
+        "warnText",
+        "label",
+        "disabled",
+        "caption",
+        "max",
+        "min",
+        "step",
+        "hideLabel",
+        "enableTickMarker",
+        "enableScaleMarker",
+        "editableInput",
+        "textStrings",
+        "customLabels",
+        "enableTooltip",
+        "enableButtonControls",
+        "fullWidth"
+      ],
+      "slots": [
+        "tooltip",
+        "leftBtnIcon",
+        "rightBtnIcon"
+      ],
+      "events": [
+        "on-input"
+      ]
+    },
+    {
+      "name": "KynSpinner",
+      "tag": "kyn-spinner",
+      "summary": "Spinner component\n\n- tag: <kyn-spinner>\n- variant: 'ai' (CSS/SVG spinner) or 'inline' (lottie indeterminate animation)\n- status: for inline variant -> 'active' | 'inactive' | 'success' | 'error'\n- size: for ai variant -> 'default' | 'mini'\n\nColors can be set via properties: primaryColor, secondaryColor, trackColor\nwhich set CSS variables on the host (--loader-primary, --loader-secondary, --loader-track).",
+      "attributes": [
+        "variant",
+        "status",
+        "size",
+        "primaryColor",
+        "secondaryColor",
+        "trackColor"
+      ],
+      "slots": [],
+      "events": [
+        "on-start",
+        "on-stop"
+      ]
+    },
+    {
+      "name": "SplitButton",
+      "tag": "kyn-split-btn",
+      "summary": "Split Button",
+      "attributes": [
+        "description",
+        "name",
+        "kind",
+        "size",
+        "iconPosition",
+        "label",
+        "disabled",
+        "destructive",
+        "menuMinWidth",
+        "open"
+      ],
+      "slots": [
+        "unnamed",
+        "icon"
+      ],
+      "events": [
+        "on-click"
+      ]
+    },
+    {
+      "name": "SplitView",
+      "tag": "kyn-split-view",
+      "summary": "Split View — resizable multi-pane layout.\n\nSlot content into `start`, the default (primary), and optionally `end` panes.\nThree-pane mode activates automatically when the `end` slot has content.\nAt narrow container widths the layout collapses to a tabbed compact view\nusing `kyn-tabs`.",
+      "attributes": [
+        "startPaneSize",
+        "endPaneSize",
+        "compactBreakpoint",
+        "minPaneSize",
+        "minCenterSize",
+        "startPaneLabel",
+        "primaryPaneLabel",
+        "endPaneLabel",
+        "startDividerInverted",
+        "endDividerInverted",
+        "hideBorder",
+        "textStrings"
+      ],
+      "slots": [
+        "start",
+        "unnamed",
+        "end"
+      ],
+      "events": [
+        "on-resize"
+      ]
+    },
+    {
+      "name": "SplitButtonOption",
+      "tag": "kyn-splitbutton-option",
+      "summary": "Split button option.",
+      "attributes": [
+        "value",
+        "selected",
+        "disabled"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": [
+        "on-action-click"
+      ]
+    },
+    {
+      "name": "StateIndicator",
+      "tag": "kyn-state-indicator",
+      "summary": "State Indicator. Communicates a contextual\nstate (error, no access, empty, no results, sleep/idle) with an\nillustration, header, description, and call(s) to action. Replaces the\ndeprecated `kyn-error-block` and Empty State guidance.",
+      "attributes": [
+        "type",
+        "size",
+        "hideDescription",
+        "hideActionsBtns",
+        "hideSecondaryAction"
+      ],
+      "slots": [
+        "header",
+        "unnamed",
+        "primary",
+        "secondary",
+        "link"
+      ],
+      "events": []
+    },
+    {
+      "name": "StatusButton",
+      "tag": "kyn-status-btn",
+      "summary": "Status Button.",
+      "attributes": [
+        "label",
+        "disabled",
+        "selected",
+        "noTruncation",
+        "kind"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": [
+        "on-click"
+      ]
+    },
+    {
+      "name": "Stepper",
+      "tag": "kyn-stepper",
+      "summary": "Stepper",
+      "attributes": [
+        "stepperType",
+        "vertical",
+        "stepperSize",
+        "currentIndex",
+        "applyTitleCase"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": [
+        "on-click"
+      ]
+    },
+    {
+      "name": "StepperItem",
+      "tag": "kyn-stepper-item",
+      "summary": "Stepper Item.",
+      "attributes": [
+        "vertical",
+        "stepSize",
+        "stepName",
+        "stepTitle",
+        "stepLink",
+        "stepState",
+        "disabled",
+        "showCounter"
+      ],
+      "slots": [
+        "tooltip",
+        "child",
+        "unnamed"
+      ],
+      "events": [
+        "on-step-click"
+      ]
+    },
+    {
+      "name": "StepperItemChild",
+      "tag": "kyn-stepper-item-child",
+      "summary": "Stepper Item child.",
+      "attributes": [
+        "childTitle",
+        "childLink",
+        "childSubTitle",
+        "childState"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": [
+        "on-child-click"
+      ]
+    },
+    {
+      "name": "Tab",
+      "tag": "kyn-tab",
+      "summary": "",
+      "attributes": [
+        "id",
+        "selected",
+        "disabled",
+        "fill-width",
+        "vertical",
+        "data-aiconnected",
+        "role",
+        "tabIndex",
+        "'aria-selected'",
+        "'aria-controls'",
+        "'aria-disabled'"
+      ],
+      "slots": [],
+      "events": []
+    },
+    {
+      "name": "TabPanel",
+      "tag": "kyn-tab-panel",
+      "summary": "Tabs.",
+      "attributes": [
+        "tabId",
+        "visible",
+        "noPadding"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "Table",
+      "tag": "kyn-table",
+      "summary": "`kyn-table` Web Component.\nThis component provides a table with sorting, pagination, and selection capabilities.\nIt is designed to be used with the `kyn-table-toolbar` and `kyn-table-container` components.",
+      "attributes": [
+        "checkboxSelection",
+        "striped",
+        "stickyHeader",
+        "dense",
+        "fixedLayout",
+        "enableBulkSelection"
+      ],
+      "slots": [],
+      "events": [
+        "on-row-selection-change",
+        "on-all-rows-selection-change"
+      ]
+    },
+    {
+      "name": "TableContainer",
+      "tag": "kyn-table-container",
+      "summary": "`kyn-table-container` Web Component.\n\nProvides a container for Shidoka's design system tables. It's designed to encapsulate\nand apply styles uniformly across the table elements.",
+      "attributes": [
+        "tabIndex"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "TableFooter",
+      "tag": "kyn-table-footer",
+      "summary": "Table Footer\n\nIntended to contain Legend and Pagination.",
+      "attributes": [],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "TableLegend",
+      "tag": "kyn-table-legend",
+      "summary": "Table Legend",
+      "attributes": [],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "TableLegendItem",
+      "tag": "kyn-table-legend-item",
+      "summary": "Table Legend Item",
+      "attributes": [],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "TableSkeleton",
+      "tag": "kyn-table-skeleton",
+      "summary": "`kyn-table-skeleton` Web Component.\nA skeleton loading state for the table component that mirrors its structure.",
+      "attributes": [
+        "rows",
+        "showPagination",
+        "dense",
+        "striped",
+        "hideTableTitles",
+        "fixedLayout",
+        "tableTitle",
+        "tableSubtitle",
+        "showGlobalFilter"
+      ],
+      "slots": [],
+      "events": []
+    },
+    {
+      "name": "TableToolbar",
+      "tag": "kyn-table-toolbar",
+      "summary": "`kyn-table-toolbar` Web Component.\n\nThis component provides a toolbar for tables, primarily featuring a title and additional content.\nThe title is rendered prominently, while the slot can be used for controls, buttons, or other interactive elements.",
+      "attributes": [
+        "tableTitle",
+        "tableSubtitle"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "Tabs",
+      "tag": "kyn-tabs",
+      "summary": "Tabs.",
+      "attributes": [
+        "tabSize",
+        "vertical",
+        "aiConnected",
+        "disableAutoFocusUpdate",
+        "scrollablePanels"
+      ],
+      "slots": [
+        "unnamed",
+        "tabs"
+      ],
+      "events": [
+        "on-change"
+      ]
+    },
+    {
+      "name": "Tag",
+      "tag": "kyn-tag",
+      "summary": "Tag.",
+      "attributes": [
+        "label",
+        "tagSize",
+        "disabled",
+        "filter",
+        "persistentTag",
+        "noTruncation",
+        "clickable",
+        "tagColor",
+        "clearTagText"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": [
+        "on-close",
+        "on-click"
+      ]
+    },
+    {
+      "name": "TagGroup",
+      "tag": "kyn-tag-group",
+      "summary": "Tag & Tag Group",
+      "attributes": [
+        "textStrings",
+        "limitTags",
+        "filter",
+        "tagSize",
+        "limitCount"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "TagSkeleton",
+      "tag": "kyn-tag-skeleton",
+      "summary": "",
+      "attributes": [
+        "tagSize"
+      ],
+      "slots": [],
+      "events": []
+    },
+    {
+      "name": "TableBody",
+      "tag": "kyn-tbody",
+      "summary": "`kyn-tbody` Web Component.\n\nRepresents the body section of Shidoka's design system tables. Designed to provide\na consistent look and feel, and can offer striped rows for enhanced readability.",
+      "attributes": [
+        "striped"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": [
+        "on-rows-change"
+      ]
+    },
+    {
+      "name": "TableCell",
+      "tag": "kyn-td",
+      "summary": "`kyn-td` Web Component.\n\nRepresents a table cell (data cell) within Shidoka's design system tables.\nAllows customization of alignment and can reflect the sort direction when\nused within sortable columns.",
+      "attributes": [
+        "dense",
+        "align",
+        "width",
+        "maxWidth",
+        "minWidth",
+        "disabled",
+        "dimmed"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "TextArea",
+      "tag": "kyn-text-area",
+      "summary": "Text area.",
+      "attributes": [
+        "value",
+        "name",
+        "invalidText",
+        "warnText",
+        "label",
+        "caption",
+        "placeholder",
+        "required",
+        "disabled",
+        "readonly",
+        "maxLength",
+        "minLength",
+        "notResizeable",
+        "hideLabel",
+        "rows",
+        "aiConnected",
+        "maxRowsVisible",
+        "textStrings",
+        "autoComplete"
+      ],
+      "slots": [
+        "tooltip"
+      ],
+      "events": [
+        "on-input"
+      ]
+    },
+    {
+      "name": "TextInput",
+      "tag": "kyn-text-input",
+      "summary": "Text input.",
+      "attributes": [
+        "value",
+        "name",
+        "invalidText",
+        "warnText",
+        "label",
+        "type",
+        "size",
+        "caption",
+        "placeholder",
+        "required",
+        "disabled",
+        "readonly",
+        "pattern",
+        "maxLength",
+        "minLength",
+        "iconRight",
+        "hideLabel",
+        "textStrings",
+        "autoComplete"
+      ],
+      "slots": [
+        "icon",
+        "tooltip"
+      ],
+      "events": [
+        "on-input"
+      ]
+    },
+    {
+      "name": "TableFoot",
+      "tag": "kyn-tfoot",
+      "summary": "`kyn-tfoot` Web Component.\n\nRepresents a custom table foot (`<tfoot>`) for Shidoka's design system tables.\nDesigned to contain and style table footer rows (`<tr>`) and footer cells (`<td>`).",
+      "attributes": [],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "TableHeader",
+      "tag": "kyn-th",
+      "summary": "`kyn-th` Web Component.\n\nRepresents a custom table header cell (`<th>`) for Shidoka's design system tables.\nProvides sorting functionality when enabled and allows alignment customization.",
+      "attributes": [
+        "dense",
+        "align",
+        "sortable",
+        "sortDirection",
+        "headerLabel",
+        "sortKey",
+        "visiblyHidden",
+        "width",
+        "maxWidth",
+        "minWidth",
+        "resizable",
+        "assistiveResizeText",
+        "resizeMinWidth",
+        "resizeMaxWidth"
+      ],
+      "slots": [
+        "unnamed",
+        "column-filter"
+      ],
+      "events": [
+        "on-sort-changed",
+        "on-column-resize"
+      ]
+    },
+    {
+      "name": "TableHeaderGroup",
+      "tag": "kyn-th-group",
+      "summary": "`kyn-th-group` Web Component.\nRepresents a stacked/grouped header that spans multiple columns.\nUses `display: contents` so it is invisible to the CSS table layout,\nallowing its child `kyn-th` elements to participate directly as table-cells.\nThe group label is passed to children, which render it above their content.",
+      "attributes": [
+        "label",
+        "align"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "TableHead",
+      "tag": "kyn-thead",
+      "summary": "`kyn-thead` Web Component.\n\nRepresents a custom table head (`<thead>`) for Shidoka's design system tables.\nDesigned to contain and style table header rows (`<tr>`) and header cells (`<th>`).",
+      "attributes": [
+        "stickyHeader"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "TimePicker",
+      "tag": "kyn-time-picker",
+      "summary": "Timepicker: uses Flatpickr library,time picker implementation  -- `https://flatpickr.js.org/examples/#time-picker`",
+      "attributes": [
+        "name",
+        "value",
+        "invalidText",
+        "warnText",
+        "label",
+        "hideLabel",
+        "locale",
+        "defaultHour",
+        "defaultMinute",
+        "defaultSeconds",
+        "allowManualInput",
+        "defaultErrorMessage",
+        "caption",
+        "required",
+        "size",
+        "timepickerDisabled",
+        "readonly",
+        "twentyFourHourFormat",
+        "enableSeconds",
+        "minTime",
+        "maxTime",
+        "errorAriaLabel",
+        "errorTitle",
+        "warningAriaLabel",
+        "warningTitle",
+        "staticPosition",
+        "textStrings"
+      ],
+      "slots": [
+        "tooltip"
+      ],
+      "events": [
+        "on-change"
+      ]
+    },
+    {
+      "name": "ToggleButton",
+      "tag": "kyn-toggle-button",
+      "summary": "Toggle Button.",
+      "attributes": [
+        "value",
+        "name",
+        "label",
+        "checked",
+        "checkedText",
+        "uncheckedText",
+        "small",
+        "disabled",
+        "readonly",
+        "reverse",
+        "hideLabel"
+      ],
+      "slots": [
+        "tooltip"
+      ],
+      "events": [
+        "on-change"
+      ]
+    },
+    {
+      "name": "Tooltip",
+      "tag": "kyn-tooltip",
+      "summary": "Tooltip.",
+      "attributes": [
+        "assistiveText",
+        "non-interactive-anchor",
+        "compact"
+      ],
+      "slots": [
+        "unnamed",
+        "anchor"
+      ],
+      "events": [
+        "on-tooltip-toggle"
+      ]
+    },
+    {
+      "name": "TableRow",
+      "tag": "kyn-tr",
+      "summary": "`kyn-tr` Web Component.\n\nRepresents a table row (`<tr>`) equivalent for custom tables created with Shidoka's design system.\nIt primarily acts as a container for individual table cells and behaves similarly to a native `<tr>` element.",
+      "attributes": [
+        "rowId",
+        "selected",
+        "checkboxSelection",
+        "dense",
+        "unread",
+        "locked",
+        "expandable",
+        "expanded",
+        "disabled",
+        "preventHighlight",
+        "dimmed",
+        "textStrings"
+      ],
+      "slots": [
+        "unnamed",
+        "expand-placeholder"
+      ],
+      "events": [
+        "on-row-select",
+        "table-row-expando-beingtoggled",
+        "table-row-expando-toggled"
+      ]
+    },
+    {
+      "name": "UiShell",
+      "tag": "kyn-ui-shell",
+      "summary": "Container to help with positioning and padding of the global elements such as: adds padding for the fixed Header and Local Nav, adds main content gutters, and makes Footer sticky. This takes the onus off of the consuming app to configure these values.",
+      "attributes": [],
+      "slots": [
+        "unnamed"
+      ],
+      "events": []
+    },
+    {
+      "name": "VitalCardSkeleton",
+      "tag": "kyn-vital-card-skeleton",
+      "summary": "`kyn-vital-card-skeleton` Web Component.\nA skeleton loading state for the vital card component that mirrors its structure.",
+      "attributes": [
+        "lines"
+      ],
+      "slots": [],
+      "events": []
+    },
+    {
+      "name": "Widget",
+      "tag": "kyn-widget",
+      "summary": "Widget.",
+      "attributes": [
+        "widgetTitle",
+        "subTitle",
+        "dragActive",
+        "disabled",
+        "selectable",
+        "selected",
+        "compact",
+        "removeHeader",
+        "showStatusBadge",
+        "statusBadgeLabel",
+        "widgetStatus"
+      ],
+      "slots": [
+        "unnamed",
+        "actions",
+        "badge",
+        "tooltip",
+        "draghandle",
+        "subtitle",
+        "footer"
+      ],
+      "events": [
+        "on-select"
+      ]
+    },
+    {
+      "name": "WidgetDragHandle",
+      "tag": "kyn-widget-drag-handle",
+      "summary": "Widget drag handle.",
+      "attributes": [
+        "slot"
+      ],
+      "slots": [],
+      "events": []
+    },
+    {
+      "name": "WidgetGridstack",
+      "tag": "kyn-widget-gridstack",
+      "summary": "GridStack wrapper that includes Shidoka default config and styles.",
+      "attributes": [
+        "layout",
+        "gridstackConfig",
+        "compact",
+        "wholeWidgetDraggable"
+      ],
+      "slots": [
+        "unnamed"
+      ],
+      "events": [
+        "on-grid-init",
+        "on-grid-save"
+      ]
+    }
+  ]
+}
+
+## VERSION
+
+@kyndryl-design-system/shidoka-applications 2.128.2
