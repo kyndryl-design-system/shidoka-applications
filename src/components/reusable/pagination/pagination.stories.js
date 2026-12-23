@@ -5,6 +5,7 @@ import { action } from 'storybook/actions';
 export default {
   title: 'Components/Navigation/Pagination',
   component: 'kyn-pagination',
+  parameters: { density: true },
   argTypes: {
     pageSize: {
       options: [5, 10, 20, 30, 40, 50, 100],
