@@ -67,6 +67,12 @@ export class RadioButtonGroup extends FormMixin(LitElement) {
   @state()
   accessor _textStrings = _defaultTextStrings;
 
+  /** Whether description slot has content.
+   * @internal
+   */
+  @state()
+  accessor _hasDescription = false;
+
   /**
    * Queries for slotted radio buttons.
    * @ignore
@@ -94,7 +100,14 @@ export class RadioButtonGroup extends FormMixin(LitElement) {
           <slot name="tooltip"></slot>
         </legend>
 
-        <div class="description-text"><slot name="description"></slot></div>
+        <div class="description-text ${this._hasDescription ? '' : 'empty'}">
+          <slot
+            name="description"
+            @slotchange=${(e: Event) =>
+              (this._hasDescription =
+                (e.target as HTMLSlotElement).assignedNodes().length > 0)}
+          ></slot>
+        </div>
 
         ${this._isInvalid
           ? html`
