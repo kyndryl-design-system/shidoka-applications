@@ -28,7 +28,7 @@ design-context tool.
 ## Components
 
 - `<kyn-accordion>` — Accordion component.
-- `<kyn-accordion-item>` — Accordion Item component. \*
+- `<kyn-accordion-item>` — Accordion Item component. *
 - `<kyn-ai-launch-btn>` — AI Assistant Launch Button.
 - `<kyn-ai-loader>` — AI Loader (pure CSS/SVG).
 - `<kyn-ai-sources-feedback>` — AISourcesFeedback Component.

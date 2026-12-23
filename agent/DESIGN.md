@@ -1,80 +1,80 @@
 ---
 name: Shidoka
 version: alpha
-description: 'Kyndryl Shidoka Design System - portable, standalone brand snapshot (DESIGN.md). A light-theme projection of brand color, typography, spacing, shape, elevation, and core component primitives for portability, prototyping, and theming. Not a replacement for the Shidoka Studio MCP payloads, which remain the authority for page composition and kyn-* component contracts.'
+description: "Kyndryl Shidoka Design System - portable, standalone brand snapshot (DESIGN.md). A light-theme projection of brand color, typography, spacing, shape, elevation, and core component primitives for portability, prototyping, and theming. Not a replacement for the Shidoka Studio MCP payloads, which remain the authority for page composition and kyn-* component contracts."
 colors:
-  primary: '#2f808c'
-  primary-hover: '#215763'
-  primary-pressed: '#193d4b'
-  on-primary: '#ffffff'
-  secondary: '#ddf0f3'
-  destructive: '#891000'
-  page: '#fcfcfc'
-  surface: '#ffffff'
-  surface-subtle: '#f6f7f9'
-  border: '#dcdad8'
-  focus: '#3797a4'
-  text: '#3d3c3c'
-  text-secondary: '#6d6d6d'
-  text-tertiary: '#4f555b'
-  link: '#29707a'
-  link-hover: '#215763'
-  icon-destructive: '#cc1800'
+  primary: "#2f808c"
+  primary-hover: "#215763"
+  primary-pressed: "#193d4b"
+  on-primary: "#ffffff"
+  secondary: "#ddf0f3"
+  destructive: "#891000"
+  page: "#fcfcfc"
+  surface: "#ffffff"
+  surface-subtle: "#f6f7f9"
+  border: "#dcdad8"
+  focus: "#3797a4"
+  text: "#3d3c3c"
+  text-secondary: "#6d6d6d"
+  text-tertiary: "#4f555b"
+  link: "#29707a"
+  link-hover: "#215763"
+  icon-destructive: "#cc1800"
 typography:
   display:
-    fontFamily: 'TWK Everett, Helvetica, Arial, sans-serif'
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
     fontSize: 3.5rem
     fontWeight: 700
     lineHeight: 4rem
-    letterSpacing: '-0.16px'
+    letterSpacing: "-0.16px"
   h1:
-    fontFamily: 'TWK Everett, Helvetica, Arial, sans-serif'
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
     fontSize: 3rem
     fontWeight: 700
     lineHeight: 3.5rem
-    letterSpacing: '-0.16px'
+    letterSpacing: "-0.16px"
   h2:
-    fontFamily: 'TWK Everett, Helvetica, Arial, sans-serif'
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
     fontSize: 2.25rem
     fontWeight: 700
     lineHeight: 2.75rem
   h3:
-    fontFamily: 'TWK Everett, Helvetica, Arial, sans-serif'
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
     fontSize: 1.75rem
     fontWeight: 700
     lineHeight: 2.25rem
   title:
-    fontFamily: 'TWK Everett, Helvetica, Arial, sans-serif'
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
     fontSize: 1.25rem
     fontWeight: 500
     lineHeight: 1.75rem
   body-lg:
-    fontFamily: 'TWK Everett, Helvetica, Arial, sans-serif'
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
     fontSize: 1.125rem
     fontWeight: 400
     lineHeight: 1.625rem
   body:
-    fontFamily: 'TWK Everett, Helvetica, Arial, sans-serif'
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
     fontSize: 1rem
     fontWeight: 400
     lineHeight: 1.5rem
   body-sm:
-    fontFamily: 'TWK Everett, Helvetica, Arial, sans-serif'
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
     fontSize: 0.875rem
     fontWeight: 400
     lineHeight: 1.125rem
   label:
-    fontFamily: 'TWK Everett, Helvetica, Arial, sans-serif'
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
     fontSize: 0.875rem
     fontWeight: 500
     lineHeight: 1.125rem
   caption:
-    fontFamily: 'TWK Everett, Helvetica, Arial, sans-serif'
+    fontFamily: "TWK Everett, Helvetica, Arial, sans-serif"
     fontSize: 0.75rem
     fontWeight: 400
     lineHeight: 1rem
   code:
-    fontFamily: 'Roboto Mono, monospace'
+    fontFamily: "Roboto Mono, monospace"
     fontSize: 0.875rem
     fontWeight: 400
     lineHeight: 1.125rem
@@ -96,37 +96,37 @@ spacing:
   3xl: 64px
 components:
   button-primary:
-    backgroundColor: '{colors.primary}'
-    textColor: '{colors.on-primary}'
-    typography: '{typography.label}'
-    rounded: '{rounded.sm}'
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.label}"
+    rounded: "{rounded.sm}"
     padding: 12px
   button-primary-hover:
-    backgroundColor: '{colors.primary-hover}'
-    textColor: '{colors.on-primary}'
-    rounded: '{rounded.sm}'
+    backgroundColor: "{colors.primary-hover}"
+    textColor: "{colors.on-primary}"
+    rounded: "{rounded.sm}"
     padding: 12px
   button-secondary:
-    backgroundColor: '{colors.secondary}'
-    textColor: '{colors.text}'
-    typography: '{typography.label}'
-    rounded: '{rounded.sm}'
+    backgroundColor: "{colors.secondary}"
+    textColor: "{colors.text}"
+    typography: "{typography.label}"
+    rounded: "{rounded.sm}"
     padding: 12px
   button-destructive:
-    backgroundColor: '{colors.destructive}'
-    textColor: '{colors.on-primary}'
-    rounded: '{rounded.sm}'
+    backgroundColor: "{colors.destructive}"
+    textColor: "{colors.on-primary}"
+    rounded: "{rounded.sm}"
     padding: 12px
   input:
-    backgroundColor: '{colors.surface}'
-    textColor: '{colors.text}'
-    typography: '{typography.body}'
-    rounded: '{rounded.sm}'
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    typography: "{typography.body}"
+    rounded: "{rounded.sm}"
     padding: 12px
   card:
-    backgroundColor: '{colors.surface}'
-    textColor: '{colors.text}'
-    rounded: '{rounded.md}'
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.md}"
     padding: 24px
 ---
 
@@ -134,7 +134,7 @@ components:
 
 Shidoka is Kyndryl's enterprise design system: calm, high-contrast, and structured, with a confident teal (Spruce) brand color, the TWK Everett typeface, generous spacing, and restrained corner rounding. This DESIGN.md is a portable, light-theme snapshot of those brand foundations plus a few core component primitives. It exists so AI tools can produce on-brand Shidoka UI in environments where the Shidoka Studio MCP server is not available, and as a single shareable file for prototyping and customer theming.
 
-DESIGN.md accepts a single sRGB value per token, so this snapshot resolves Shidoka's theme-conditional tokens to their light-theme values. Shidoka Foundation defines full dark-theme values via CSS light-dark(); for dark mode, structural composition, and kyn-\* component contracts use the Shidoka Studio MCP payloads and Foundation sources rather than this file.
+DESIGN.md accepts a single sRGB value per token, so this snapshot resolves Shidoka's theme-conditional tokens to their light-theme values. Shidoka Foundation defines full dark-theme values via CSS light-dark(); for dark mode, structural composition, and kyn-* component contracts use the Shidoka Studio MCP payloads and Foundation sources rather than this file.
 
 ## Colors
 
@@ -230,7 +230,7 @@ Rounded scale:
 
 ## Do's and Don'ts
 
-Do use this file for brand grounding: the primary color and its states, the type scale, spacing and radius primitives, elevation, and core button/input/card token values. Do keep generated UI on the Spruce brand color and TWK Everett type. Do not treat this file as authority for page composition, app-shell structure, header/navigation, workspace switching, charts, or any kyn-\* component contract, and do not re-implement Shidoka components from these primitives when the real component library is available - import and use the existing components instead.
+Do use this file for brand grounding: the primary color and its states, the type scale, spacing and radius primitives, elevation, and core button/input/card token values. Do keep generated UI on the Spruce brand color and TWK Everett type. Do not treat this file as authority for page composition, app-shell structure, header/navigation, workspace switching, charts, or any kyn-* component contract, and do not re-implement Shidoka components from these primitives when the real component library is available - import and use the existing components instead.
 
 ## Common mistakes
 

@@ -24,10 +24,10 @@ Optional `sections` on `get_shidoka_prompt_template` (guidance mode): `gates`, `
 
 Shell-glue rides as its **own** manifesto file / payload section — never folded into page `<style>`. Page CSS stays page-only.
 
-| Destination                                                  | Content                                                                                           |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| Destination | Content |
+|---|---|
 | **shell-glue.css** (shell appendix / `emit=files` shell kit) | workspace-switcher, `.ui-impl-switcher`, account trigger, panel `data-view` rules, shell-overlays |
-| **Page-level CSS**                                           | `.bridge-page-chrome*`, panel/KPI/search-action-bar helpers from the payload                      |
+| **Page-level CSS** | `.bridge-page-chrome*`, panel/KPI/search-action-bar helpers from the payload |
 
 **Forbidden:** duplicating the workspace-switcher block in both files.
 
