@@ -18,7 +18,7 @@ For brand-level questions (primary color, typography scale, spacing, radius, WCA
 
 DESIGN.md is a portable, light-theme brand snapshot:
 
-- It is useful for brand grounding, prototyping in unfamiliar tools, and theming, and it ships standalone as `DESIGN.md` (also reachable at `node_modules/Shidoka Studio/DESIGN.md`).
+- It is useful for brand grounding, prototyping in unfamiliar tools, and theming, and it ships standalone as `DESIGN.md` (also shipped in this bundle as `DESIGN.md`).
 - A dark-theme companion, `DESIGN.dark.md`, ships alongside it (same scales resolved to Shidoka's dark surfaces, with WCAG AA-verified component pairs). Use it when grounding dark-mode UI; pair the two files when supporting both themes.
 - It is **not** authority for page composition, shell structure, or any `kyn-*` component contract. For production work, prefer the canonical MCP payloads and the existing component library over re-implementing components from the snapshot.
 - Framework-neutral token exports (`design-tokens/shidoka.tailwind.json`, `design-tokens/shidoka.tokens.json`) are generated from the same source for Tailwind, Style Dictionary, and Figma tooling.

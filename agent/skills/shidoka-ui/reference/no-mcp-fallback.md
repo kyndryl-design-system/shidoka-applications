@@ -32,10 +32,7 @@ Your authorities, in order:
 2. **`node_modules/@kyndryl-design-system/*/custom-elements.json`** — the machine-truth API for
    every component (tags, attributes/properties, slots, events, cssProperties, cssParts). This
    is Rung D's source of truth in standalone mode: read the component's entry before use.
-3. **Packaged Studio context** (present when the `shidoka-studio` package is installed):
-   `node_modules/Shidoka Studio/context/` mirrors the canonical templates, recipes,
-   snippets, considerations, and pattern guidance as static files; `DESIGN.md` / `DESIGN.dark.md`
-   are the portable brand/token/contrast snapshots.
+3. Shidoka Studio users can also connect the MCP server; see the Shidoka Studio docs
 
 Keep output canonical exactly as in MCP mode: only registered `kyn-*`/`kd-chart` elements,
 approved `shidoka-icons`, Foundation tokens for all values, the `kyn-ui-shell` → `kyn-header` /
