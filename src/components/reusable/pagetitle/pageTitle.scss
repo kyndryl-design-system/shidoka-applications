@@ -1,6 +1,9 @@
 @use '../../../common/scss/global.scss';
 @use '@kyndryl-design-system/shidoka-foundation/scss/mixins/typography.scss';
 
+$contextual-trigger-padding: 8px;
+$contextual-trigger-border: 2px;
+
 :host {
   display: block;
   --page-title-icon-size: 48px;
@@ -9,13 +12,13 @@
 }
 
 :host([type='secondary']) {
-  --page-title-icon-size: 32px;
+  --page-title-icon-size: 36px;
   --page-title-icon-gap: 12px;
   --page-title-chevron-size: 20px;
 }
 
 :host([type='tertiary']) {
-  --page-title-icon-size: 20px;
+  --page-title-icon-size: 28px;
   --page-title-icon-gap: 8px;
   --page-title-chevron-size: 16px;
 }
@@ -86,9 +89,19 @@
 
 .icon-wrapper {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+// Levels the icon with the label inside the trigger. A relative offset, because
+// a margin would grow the row where the icon is nearly as tall as the text.
+:host([contextual])
+  .page-title-wrapper:not(:has(.page-headline))
+  .icon-wrapper {
+  position: relative;
+  top: $contextual-trigger-padding + $contextual-trigger-border;
 }
 
 .icon-wrapper slot[name='icon']::slotted(*),
@@ -116,13 +129,13 @@
   justify-content: center;
   align-items: center;
   margin: 0 -8px;
-  padding: 8px;
+  padding: $contextual-trigger-padding;
   gap: 8px;
   cursor: pointer;
   font: inherit;
   color: inherit;
   box-sizing: border-box;
-  border: 2px solid transparent;
+  border: $contextual-trigger-border solid transparent;
   border-radius: 8px;
   outline: none;
   transition: border-color 150ms ease-out;
