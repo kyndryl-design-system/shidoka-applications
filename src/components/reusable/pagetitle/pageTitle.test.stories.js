@@ -118,3 +118,35 @@ export const IconWithContextualTitleAndHeadline = {
     await expectIconLevelWith(canvasElement, '.page-headline');
   },
 };
+
+const expectIconSize = async (canvasElement, size) => {
+  const pageTitle = canvasElement.querySelector('kyn-page-title');
+  await pageTitle.updateComplete;
+  const { width, height } = pageTitle
+    .querySelector('[slot="icon"]')
+    .getBoundingClientRect();
+  expect(width).toBeCloseTo(size, 1);
+  expect(height).toBeCloseTo(size, 1);
+};
+
+export const SecondaryIconSize = {
+  render: () => html`
+    <kyn-page-title type="secondary" pageTitle="Page Title">
+      ${icon}
+    </kyn-page-title>
+  `,
+  play: async ({ canvasElement }) => {
+    await expectIconSize(canvasElement, 36);
+  },
+};
+
+export const TertiaryIconSize = {
+  render: () => html`
+    <kyn-page-title type="tertiary" pageTitle="Page Title">
+      ${icon}
+    </kyn-page-title>
+  `,
+  play: async ({ canvasElement }) => {
+    await expectIconSize(canvasElement, 28);
+  },
+};
